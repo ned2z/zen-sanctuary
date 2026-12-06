@@ -3559,6 +3559,67 @@
     const wispMap = new Map();
     const WISP_PALETTE = [0x7ef9ff, 0xffb7e2, 0xffe38f, 0x9effa8, 0xb8a8ff, 0xffa87a];
 
+    function createLensFlareTextures() {
+      // 1. Radial starburst texture
+      const starCanvas = document.createElement('canvas');
+      starCanvas.width = 128;
+      starCanvas.height = 128;
+      const sctx = starCanvas.getContext('2d');
+      const cx = 64;
+      const cy = 64;
+      const rad = sctx.createRadialGradient(cx, cy, 0, cx, cy, 62);
+      rad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+      rad.addColorStop(0.18, 'rgba(255, 255, 255, 0.88)');
+      rad.addColorStop(0.45, 'rgba(255, 255, 255, 0.28)');
+      rad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+      sctx.fillStyle = rad;
+      sctx.fillRect(0, 0, 128, 128);
+
+      // Cross rays
+      sctx.save();
+      sctx.translate(cx, cy);
+      for (let a = 0; a < 4; a++) {
+        sctx.rotate(Math.PI / 4);
+        const ray = sctx.createLinearGradient(-60, 0, 60, 0);
+        ray.addColorStop(0, 'rgba(255,255,255,0)');
+        ray.addColorStop(0.5, a % 2 === 0 ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.45)');
+        ray.addColorStop(1, 'rgba(255,255,255,0)');
+        sctx.fillStyle = ray;
+        sctx.fillRect(-60, -2, 120, 4);
+      }
+      sctx.restore();
+
+      const starTex = new THREE.CanvasTexture(starCanvas);
+
+      // 2. Anamorphic horizontal streak texture
+      const streakCanvas = document.createElement('canvas');
+      streakCanvas.width = 256;
+      streakCanvas.height = 64;
+      const kctx = streakCanvas.getContext('2d');
+      const hGrad = kctx.createLinearGradient(0, 0, 256, 0);
+      hGrad.addColorStop(0.0, 'rgba(255,255,255,0)');
+      hGrad.addColorStop(0.32, 'rgba(255,255,255,0.22)');
+      hGrad.addColorStop(0.5, 'rgba(255,255,255,1.0)');
+      hGrad.addColorStop(0.68, 'rgba(255,255,255,0.22)');
+      hGrad.addColorStop(1.0, 'rgba(255,255,255,0)');
+      kctx.fillStyle = hGrad;
+      kctx.fillRect(0, 24, 256, 16);
+
+      const vMask = kctx.createLinearGradient(0, 0, 0, 64);
+      vMask.addColorStop(0.0, 'rgba(0,0,0,1)');
+      vMask.addColorStop(0.35, 'rgba(0,0,0,0)');
+      vMask.addColorStop(0.65, 'rgba(0,0,0,0)');
+      vMask.addColorStop(1.0, 'rgba(0,0,0,1)');
+      kctx.globalCompositeOperation = 'destination-out';
+      kctx.fillStyle = vMask;
+      kctx.fillRect(0, 0, 256, 64);
+
+      const streakTex = new THREE.CanvasTexture(streakCanvas);
+      return { starTex, streakTex };
+    }
+
+    const { starTex: lensFlareStarTex, streakTex: lensFlareStreakTex } = createLensFlareTextures();
+
     function pickWispColor(id) {
       let hash = 0;
       for (let i = 0; i < id.length; i++) {
@@ -3586,7 +3647,31 @@
       });
       const core = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), coreMat);
       const halo = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), haloMat);
-      group.add(core, halo);
+
+      const flareStarMat = new THREE.SpriteMaterial({
+        map: lensFlareStarTex,
+        color: colorHex,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: false
+      });
+      const flareStreakMat = new THREE.SpriteMaterial({
+        map: lensFlareStreakTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: false
+      });
+      const flareStar = new THREE.Sprite(flareStarMat);
+      const flareStreak = new THREE.Sprite(flareStreakMat);
+      flareStar.renderOrder = 20;
+      flareStreak.renderOrder = 21;
+
+      group.add(core, halo, flareStar, flareStreak);
       wispGroup.add(group);
 
       let hash = 0;
@@ -3596,9 +3681,14 @@
       return {
         id,
         group,
+        core,
         coreMat,
         haloMat,
         halo,
+        flareStar,
+        flareStarMat,
+        flareStreak,
+        flareStreakMat,
         angle: (seed / 1000) * Math.PI * 2,
         radius: 2.3 + (seed % 5) * 0.58,
         baseY: waterY + 1.45 + (seed % 4) * 0.42,
@@ -3637,17 +3727,30 @@
     function updateWisps(dt, elapsed) {
       for (const w of wispMap.values()) {
         w.angle += dt * w.speed;
-        w.flare = Math.max(0, w.flare - dt * 0.85);
+        w.flare = Math.max(0, w.flare - dt * 0.9);
+        const flash = Math.pow(w.flare, 1.35);
         const x = Math.cos(w.angle) * w.radius;
         const z = 1.5 + Math.sin(w.angle) * (w.radius * 0.78);
-        const y = w.baseY + Math.sin(elapsed * 2.1 + w.angle * 2) * 0.22 + w.flare * 0.55;
+        const y = w.baseY + Math.sin(elapsed * 2.1 + w.angle * 2) * 0.22 + flash * 0.45;
         w.group.position.set(x, y, z);
-        w.group.rotation.y = elapsed * 1.4;
-        w.group.rotation.x = Math.sin(elapsed * 1.1 + w.angle) * 0.25;
-        const scale = 1 + w.flare * 0.9;
-        w.group.scale.setScalar(scale);
-        w.coreMat.emissiveIntensity = 1.45 + w.flare * 2.4;
-        w.haloMat.opacity = 0.24 + w.flare * 0.45;
+
+        w.core.rotation.y = elapsed * 1.4;
+        w.core.rotation.x = Math.sin(elapsed * 1.1 + w.angle) * 0.25;
+        w.halo.rotation.copy(w.core.rotation);
+        const cubeScale = 1 + flash * 0.95;
+        w.core.scale.setScalar(cubeScale);
+        w.halo.scale.setScalar(cubeScale);
+
+        w.coreMat.emissiveIntensity = 1.45 + flash * 3.0;
+        w.haloMat.opacity = 0.24 + flash * 0.48;
+
+        // Cinematic Lens Flare flash when chatting
+        w.flareStarMat.opacity = Math.min(1, flash * 1.15);
+        w.flareStar.scale.setScalar(0.6 + flash * 3.2);
+        w.flareStarMat.rotation = elapsed * 0.6;
+
+        w.flareStreakMat.opacity = Math.min(1, flash * 1.25);
+        w.flareStreak.scale.set(1.2 + flash * 5.8, 0.35 + flash * 0.55, 1);
       }
     }
 
