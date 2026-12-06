@@ -3636,7 +3636,6 @@
           },
           preferCurrentTab: true
         });
-        stream.getVideoTracks().forEach(t => t.stop());
 
         const audioTracks = stream.getAudioTracks();
         if (!audioTracks.length) {
@@ -3648,14 +3647,24 @@
           return;
         }
 
+        // Keep video track alive (disabled) so Chrome does not tear down tab audio capture
+        stream.getVideoTracks().forEach(t => { t.enabled = false; });
+
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         const ctx = new AudioCtx();
         if (ctx.state === 'suspended') await ctx.resume();
-        const source = ctx.createMediaStreamSource(stream);
+        const audioOnlyStream = new MediaStream([audioTracks[0]]);
+        const source = ctx.createMediaStreamSource(audioOnlyStream);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 512;
-        analyser.smoothingTimeConstant = 0.72;
+        analyser.smoothingTimeConstant = 0.68;
+
+        // Connect through a silent GainNode(0) so Chromium always pulls audio frames
+        const silentGain = ctx.createGain();
+        silentGain.gain.value = 0;
         source.connect(analyser);
+        analyser.connect(silentGain);
+        silentGain.connect(ctx.destination);
 
         audioReactive.stream = stream;
         audioReactive.ctx = ctx;
@@ -3665,6 +3674,10 @@
 
         audioTracks[0].addEventListener('ended', stopMusicReactive);
         if (btnMusicReactive) btnMusicReactive.classList.add('active');
+        appendMessage({
+          text: '🎵 เปิด Music Reactive แล้ว (กำลังวิเคราะห์เสียงแท็บ)',
+          isSystem: true
+        });
       } catch (err) {
         if (err && err.name !== 'AbortError' && err.name !== 'NotAllowedError') {
           appendMessage({
@@ -3708,21 +3721,21 @@
       audioReactive.analyser.getByteFrequencyData(audioReactive.data);
       const binHz = audioReactive.ctx.sampleRate / audioReactive.analyser.fftSize;
 
-      const rawBass = Math.min(1, sampleBandEnergy(audioReactive.data, binHz, 20, 180) * 1.25);
-      const rawMid = Math.min(1, sampleBandEnergy(audioReactive.data, binHz, 180, 1400) * 1.35);
-      const rawHigh = Math.min(1, sampleBandEnergy(audioReactive.data, binHz, 1400, 8000) * 1.55);
+      const rawBass = Math.min(1, sampleBandEnergy(audioReactive.data, binHz, 20, 200) * 2.1);
+      const rawMid = Math.min(1, sampleBandEnergy(audioReactive.data, binHz, 200, 1400) * 2.2);
+      const rawHigh = Math.min(1, sampleBandEnergy(audioReactive.data, binHz, 1400, 8000) * 2.6);
 
-      audioReactive.bass = THREE.MathUtils.lerp(audioReactive.bass, rawBass, rawBass > audioReactive.bass ? 0.38 : 0.12);
-      audioReactive.mid = THREE.MathUtils.lerp(audioReactive.mid, rawMid, rawMid > audioReactive.mid ? 0.28 : 0.10);
-      audioReactive.high = THREE.MathUtils.lerp(audioReactive.high, rawHigh, rawHigh > audioReactive.high ? 0.32 : 0.14);
+      audioReactive.bass = THREE.MathUtils.lerp(audioReactive.bass, rawBass, rawBass > audioReactive.bass ? 0.44 : 0.14);
+      audioReactive.mid = THREE.MathUtils.lerp(audioReactive.mid, rawMid, rawMid > audioReactive.mid ? 0.34 : 0.12);
+      audioReactive.high = THREE.MathUtils.lerp(audioReactive.high, rawHigh, rawHigh > audioReactive.high ? 0.38 : 0.16);
 
       audioReactive.bassAvg = THREE.MathUtils.lerp(audioReactive.bassAvg, rawBass, 0.06);
       const now = performance.now();
-      if (rawBass > 0.34 && rawBass > audioReactive.bassAvg * 1.26 && (now - audioReactive.lastBeatTime) > 360) {
+      if (rawBass > 0.22 && rawBass > audioReactive.bassAvg * 1.18 && (now - audioReactive.lastBeatTime) > 320) {
         audioReactive.lastBeatTime = now;
         const rx = THREE.MathUtils.lerp(poolMinX + 1.2, poolMaxX - 1.2, Math.random());
         const rz = THREE.MathUtils.lerp(poolMinZ + 1.2, poolMaxZ - 1.2, Math.random());
-        spawnRipple(rx, rz, 2.4 + rawBass * 1.9, 1.15, 0xb9ecff);
+        spawnRipple(rx, rz, 2.6 + rawBass * 2.2, 1.15, 0xb9ecff);
       }
     }
 
@@ -4165,11 +4178,11 @@
       const high = audioReactive.high;
 
       foliageMesh.position.set(
-        Math.sin(elapsed * 7.5) * bass * 0.08,
-        bass * 0.16,
-        Math.cos(elapsed * 6.2) * bass * 0.06
+        Math.sin(elapsed * 7.5) * bass * 0.14,
+        bass * 0.26,
+        Math.cos(elapsed * 6.2) * bass * 0.10
       );
-      foliageMesh.scale.set(1 + bass * 0.015, 1 + bass * 0.048, 1 + bass * 0.015);
+      foliageMesh.scale.set(1 + bass * 0.03, 1 + bass * 0.11, 1 + bass * 0.03);
 
       const wc = WEATHER_CONFIG[currentWeather];
       const activePhase = getActiveTimePhase();
