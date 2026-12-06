@@ -588,14 +588,30 @@
     }
 
     #chat-panel.open {
-      opacity: 0.88;
+      opacity: 0.92;
       pointer-events: auto;
       transform: translateY(0);
+    }
+
+    #chat-panel.open.idle {
+      opacity: 0.36;
     }
 
     #chat-panel.open:hover,
     #chat-panel.open:focus-within {
       opacity: 1;
+    }
+
+    #chat-now-playing {
+      margin-top: 6px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 11px;
+      color: rgba(186, 226, 255, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Weather-reactive Chat Frame Styles & Overlays */
@@ -865,10 +881,16 @@
     }
 
     .chat-msg {
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       border-radius: 10px;
-      padding: 6px 9px;
+      padding: 5px 9px;
       word-break: break-word;
+      transition: opacity 1.1s ease, transform 1.1s ease;
+    }
+
+    .chat-msg.fading {
+      opacity: 0;
+      transform: translateY(-4px);
     }
 
     .chat-msg.self {
@@ -1088,13 +1110,14 @@
         <span class="chat-badge"><span class="live-dot"></span><span id="chat-mode-label">Local Multi-Tab</span></span>
         <span id="chat-online-count">1 ออนไลน์</span>
       </div>
+      <div id="chat-now-playing" title="กำลังเล่นอยู่">♪ Zen Waterfall Ambience</div>
       <div class="chat-nick-row">
         <span>ชื่อ:</span>
         <input id="chat-nick" type="text" maxlength="20" placeholder="ชื่อเล่นของคุณ" />
       </div>
       <div id="chat-messages"></div>
       <form class="chat-form" id="chat-form">
-        <input id="chat-input" type="text" maxlength="200" placeholder="พิมพ์ทักทายเพื่อนในห้อง..." autocomplete="off" />
+        <input id="chat-input" type="text" maxlength="200" placeholder="พิมพ์คุย หรือวางลิงก์ YouTube..." autocomplete="off" />
         <button id="chat-send" type="submit">ส่ง</button>
       </form>
     </section>
@@ -3369,7 +3392,13 @@
     });
 
     document.querySelectorAll('.pill-btn[data-creature]').forEach(btn => {
-      btn.addEventListener('click', () => toggleCreature(btn.dataset.creature));
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.creature;
+        toggleCreature(key);
+        if (sendRoomEvent) {
+          sendRoomEvent('creature_sync', { key, state: creatures[key]?.state });
+        }
+      });
     });
 
     document.querySelectorAll('.pill-btn[data-weather]').forEach(btn => {
@@ -3377,6 +3406,9 @@
         const w = btn.dataset.weather;
         setWeather(w);
         document.querySelectorAll('.pill-btn[data-weather]').forEach(b => b.classList.toggle('active', b === btn));
+        if (sendRoomEvent) {
+          sendRoomEvent('weather_sync', { weather: w });
+        }
       });
     });
 
@@ -3953,6 +3985,21 @@
     const chatInput = document.getElementById('chat-input');
     const chatModeLabel = document.getElementById('chat-mode-label');
     const chatOnlineCount = document.getElementById('chat-online-count');
+    const chatNowPlayingEl = document.getElementById('chat-now-playing');
+
+    let idleTimer = null;
+    function wakeChat() {
+      chatPanel.classList.remove('idle');
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        if (chatPanel.classList.contains('open')) {
+          chatPanel.classList.add('idle');
+        }
+      }, 9000);
+    }
+    chatPanel.addEventListener('mouseenter', wakeChat);
+    chatInput.addEventListener('focus', wakeChat);
+    wakeChat();
 
     const savedNick = localStorage.getItem('zen_chat_nick') || `ผู้มาเยือน-${Math.floor(10 + Math.random() * 89)}`;
     nickInput.value = savedNick;
@@ -3961,6 +4008,10 @@
       nickInput.value = cleaned;
       localStorage.setItem('zen_chat_nick', cleaned);
     });
+
+    function setNowPlayingText(text) {
+      chatNowPlayingEl.textContent = text;
+    }
 
     function appendMessage({ sender, text, time, isSelf = false, isSystem = false }) {
       const item = document.createElement('div');
@@ -3984,10 +4035,22 @@
       }
 
       chatMessagesEl.appendChild(item);
-      while (chatMessagesEl.children.length > 80) {
+      // Keep Whisper Feed clean: max 5 visible messages
+      while (chatMessagesEl.children.length > 5) {
         chatMessagesEl.removeChild(chatMessagesEl.firstChild);
       }
       chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      wakeChat();
+
+      // Ephemeral fade-out after 18s
+      setTimeout(() => {
+        item.classList.add('fading');
+        setTimeout(() => {
+          if (item.parentNode === chatMessagesEl) {
+            chatMessagesEl.removeChild(item);
+          }
+        }, 1150);
+      }, 18000);
 
       if (!isSelf && !isSystem && !chatPanel.classList.contains('open')) {
         chatUnreadEl.classList.add('show');
@@ -3998,8 +4061,7 @@
       return new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
     }
 
-    let sendTransport = null;
-    let sendPlaylistEvent = null;
+    let sendRoomEvent = null;
 
     // =========================================================================
     // 15B. YouTube Playlist & In-App Add-Song Manager (localStorage + Room Sync)
@@ -4029,6 +4091,20 @@
         }
       } catch {
         return null;
+      }
+      return null;
+    }
+
+    function extractYouTubeFromText(text) {
+      const slashMatch = text.match(/^\/play\s+(\S+)/i);
+      if (slashMatch) {
+        const id = extractYouTubeId(slashMatch[1]);
+        if (id) return { id, cleanText: text.replace(slashMatch[0], '').trim() };
+      }
+      const urlMatch = text.match(/https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\/\S+/i);
+      if (urlMatch) {
+        const id = extractYouTubeId(urlMatch[0]);
+        if (id) return { id, cleanText: text.replace(urlMatch[0], '').trim() };
       }
       return null;
     }
@@ -4065,14 +4141,19 @@
       }
     }
 
-    function playTrack(id, autoplay = true) {
+    function playTrack(id, autoplay = true, broadcast = false) {
       if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
       activeTrackId = id;
       ytPlayer.src = `https://www.youtube.com/embed/${id}?autoplay=${autoplay ? 1 : 0}&rel=0`;
+      const found = playlist.find(t => t.id === id);
+      if (found) setNowPlayingText(`♪ ${found.title}`);
       renderPlaylist();
+      if (broadcast && sendRoomEvent && found) {
+        sendRoomEvent('play_track', { track: found });
+      }
     }
 
-    function addTrackToList(track, shouldPlay = false) {
+    function addTrackToList(track, shouldPlay = false, broadcastPlay = false) {
       if (!track || !/^[A-Za-z0-9_-]{11}$/.test(track.id)) return false;
       const exists = playlist.some(t => t.id === track.id);
       if (!exists) {
@@ -4083,7 +4164,7 @@
         savePlaylist();
       }
       if (shouldPlay) {
-        playTrack(track.id, true);
+        playTrack(track.id, true, broadcastPlay);
       } else {
         renderPlaylist();
       }
@@ -4118,7 +4199,7 @@
             playlist = playlist.filter(t => t.id !== track.id);
             savePlaylist();
             if (activeTrackId === track.id && playlist.length > 0) {
-              playTrack(playlist[0].id, false);
+              playTrack(playlist[0].id, false, false);
             } else {
               renderPlaylist();
             }
@@ -4126,11 +4207,12 @@
           row.append(del);
         }
 
-        row.addEventListener('click', () => playTrack(track.id, true));
+        row.addEventListener('click', () => playTrack(track.id, true, true));
         ytPlaylistEl.appendChild(row);
       });
     }
 
+    setNowPlayingText(`♪ ${playlist[0].title}`);
     renderPlaylist();
 
     ytAddForm.addEventListener('submit', e => {
@@ -4143,11 +4225,42 @@
       }
       const title = ytTitleInput.value.trim() || `Zen Track #${playlist.length + 1}`;
       const track = { id, title: title.slice(0, 40) };
-      addTrackToList(track, true);
-      if (sendPlaylistEvent) sendPlaylistEvent(track);
+      addTrackToList(track, true, true);
+      if (sendRoomEvent) sendRoomEvent('playlist_add', { track });
       ytTitleInput.value = '';
       ytUrlInput.value = '';
     });
+
+    function handleIncomingRoomEvent(type, payload) {
+      if (!payload || payload.clientId === clientId) return;
+      const sender = payload.sender || 'เพื่อนร่วมห้อง';
+      if (type === 'chat') {
+        appendMessage({
+          sender,
+          text: String(payload.text || ''),
+          time: payload.time || formatNow(),
+          isSelf: false
+        });
+      } else if (type === 'playlist_add' && payload.track) {
+        if (addTrackToList(payload.track, false, false)) {
+          setNowPlayingText(`♪ ${sender} เพิ่ม: ${payload.track.title}`);
+          wakeChat();
+        }
+      } else if (type === 'play_track' && payload.track) {
+        addTrackToList(payload.track, false, false);
+        playTrack(payload.track.id, true, false);
+        setNowPlayingText(`♪ ${sender} เปิด: ${payload.track.title}`);
+        wakeChat();
+      } else if (type === 'weather_sync' && payload.weather) {
+        setWeather(payload.weather);
+        waterAudio.syncWeather(payload.weather);
+        document.querySelectorAll('.pill-btn[data-weather]').forEach(b => {
+          b.classList.toggle('active', b.dataset.weather === payload.weather);
+        });
+      } else if (type === 'creature_sync' && payload.key) {
+        toggleCreature(payload.key);
+      }
+    }
 
     async function initChat() {
       if (SUPABASE_URL && SUPABASE_ANON_KEY) {
@@ -4158,25 +4271,11 @@
             config: { presence: { key: clientId } }
           });
 
+          ['chat', 'playlist_add', 'play_track', 'weather_sync', 'creature_sync'].forEach(ev => {
+            channel.on('broadcast', { event: ev }, ({ payload }) => handleIncomingRoomEvent(ev, payload));
+          });
+
           channel
-            .on('broadcast', { event: 'chat' }, ({ payload }) => {
-              if (!payload || payload.clientId === clientId) return;
-              appendMessage({
-                sender: payload.sender || 'เพื่อนร่วมห้อง',
-                text: String(payload.text || ''),
-                time: payload.time || formatNow(),
-                isSelf: false
-              });
-            })
-            .on('broadcast', { event: 'playlist_add' }, ({ payload }) => {
-              if (!payload || payload.clientId === clientId) return;
-              if (addTrackToList(payload.track, false)) {
-                appendMessage({
-                  text: `${payload.sender || 'เพื่อนร่วมห้อง'} เพิ่มเพลง "${payload.track.title}"`,
-                  isSystem: true
-                });
-              }
-            })
             .on('presence', { event: 'sync' }, () => {
               const count = Object.keys(channel.presenceState()).length;
               chatOnlineCount.textContent = `${Math.max(1, count)} ออนไลน์`;
@@ -4185,19 +4284,16 @@
               if (status === 'SUBSCRIBED') {
                 chatModeLabel.textContent = 'Supabase Live';
                 await channel.track({ nick: nickInput.value.trim(), joinedAt: Date.now() });
-                appendMessage({ text: 'เชื่อมต่อห้องแชทออนไลน์แล้ว', isSystem: true });
               }
             });
 
-          sendTransport = payload => {
-            channel.send({ type: 'broadcast', event: 'chat', payload });
-          };
-          sendPlaylistEvent = track => {
-            channel.send({
-              type: 'broadcast',
-              event: 'playlist_add',
-              payload: { clientId, sender: nickInput.value.trim() || 'เพื่อนร่วมห้อง', track }
-            });
+          sendRoomEvent = (event, data = {}) => {
+            const payload = {
+              clientId,
+              sender: nickInput.value.trim() || 'เพื่อนร่วมห้อง',
+              ...data
+            };
+            channel.send({ type: 'broadcast', event, payload });
           };
           return;
         } catch (err) {
@@ -4227,25 +4323,9 @@
           updateOnline();
           return;
         }
-        if (msg.type === 'playlist_add' && msg.track) {
-          if (addTrackToList(msg.track, false)) {
-            appendMessage({
-              text: `${msg.sender || 'เพื่อนร่วมห้อง'} เพิ่มเพลง "${msg.track.title}"`,
-              isSystem: true
-            });
-          }
-          return;
-        }
-        if (msg.type === 'chat') {
-          peers.set(msg.clientId, Date.now());
-          updateOnline();
-          appendMessage({
-            sender: msg.sender || 'เพื่อนร่วมห้อง',
-            text: String(msg.text || ''),
-            time: msg.time || formatNow(),
-            isSelf: false
-          });
-        }
+        peers.set(msg.clientId, Date.now());
+        updateOnline();
+        handleIncomingRoomEvent(msg.type, msg);
       };
 
       bc.postMessage({ type: 'ping', clientId });
@@ -4254,33 +4334,43 @@
         updateOnline();
       }, 4000);
 
-      sendTransport = payload => {
-        bc.postMessage({ type: 'chat', ...payload });
-      };
-      sendPlaylistEvent = track => {
+      sendRoomEvent = (type, data = {}) => {
         bc.postMessage({
-          type: 'playlist_add',
+          type,
           clientId,
           sender: nickInput.value.trim() || 'เพื่อนร่วมห้อง',
-          track
+          ...data
         });
       };
-
-      appendMessage({ text: 'โหมด Local Multi-Tab (เปิดหลายแท็บเพื่อลองคุยกันได้เลย)', isSystem: true });
     }
 
     initChat();
 
     chatForm.addEventListener('submit', e => {
       e.preventDefault();
-      const text = chatInput.value.trim();
-      if (!text) return;
+      const rawText = chatInput.value.trim();
+      if (!rawText) return;
       const sender = nickInput.value.trim() || 'ผู้มาเยือน';
       const time = formatNow();
-      const payload = { clientId, sender, text, time };
 
-      appendMessage({ sender, text, time, isSelf: true });
-      if (sendTransport) sendTransport(payload);
+      // Auto-detect YouTube link or /play command right inside chat
+      const ytMatch = extractYouTubeFromText(rawText);
+      if (ytMatch) {
+        const track = { id: ytMatch.id, title: `Shared Track #${playlist.length + 1}` };
+        addTrackToList(track, true, true);
+        if (sendRoomEvent) sendRoomEvent('playlist_add', { track });
+        if (ytMatch.cleanText) {
+          appendMessage({ sender, text: ytMatch.cleanText, time, isSelf: true });
+          if (sendRoomEvent) sendRoomEvent('chat', { text: ytMatch.cleanText, time });
+        } else {
+          appendMessage({ text: `♪ ${sender} เปิดเพลงใหม่ให้ห้องแล้ว`, isSystem: true });
+        }
+        chatInput.value = '';
+        return;
+      }
+
+      appendMessage({ sender, text: rawText, time, isSelf: true });
+      if (sendRoomEvent) sendRoomEvent('chat', { text: rawText, time });
       chatInput.value = '';
     });
   </script>
