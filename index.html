@@ -983,6 +983,7 @@
     <div><span class="label">Draw Calls</span><span id="stat-calls">0</span></div>
     <div><span class="label">Faces</span><span id="stat-faces">0</span></div>
     <div><span class="label">FPS</span><span id="stat-fps">60</span></div>
+    <div><span class="label">เวลาไทย</span><span id="stat-bkk-time">--:--</span></div>
   </div>
 
   <div id="top-actions">
@@ -1127,6 +1128,7 @@
     <div class="tab-headers">
       <button class="tab-btn active" data-tab="wildlife">สิ่งมีชีวิต</button>
       <button class="tab-btn" data-tab="weather">ภูมิอากาศ</button>
+      <button class="tab-btn" data-tab="time">เวลา</button>
       <button class="tab-btn" data-tab="camera">มุมกล้อง</button>
     </div>
 
@@ -1143,6 +1145,13 @@
         <button class="pill-btn" data-weather="snow"><span class="dot"></span>หิมะ</button>
         <button class="pill-btn" data-weather="bloom"><span class="dot"></span>ดอกไม้บาน</button>
         <button class="pill-btn" data-weather="spring"><span class="dot"></span>ดอกไม้ผลิ</button>
+      </div>
+
+      <div class="tab-panel" id="panel-time">
+        <button class="pill-btn active" data-time="auto"><span class="dot"></span>อัตโนมัติ (ไทย)</button>
+        <button class="pill-btn" data-time="morning"><span class="dot"></span>เช้า</button>
+        <button class="pill-btn" data-time="sunset"><span class="dot"></span>เย็น (Golden)</button>
+        <button class="pill-btn" data-time="night"><span class="dot"></span>กลางคืน</button>
       </div>
 
       <div class="tab-panel" id="panel-camera">
@@ -2920,11 +2929,112 @@
       lanternPower: 1.35
     };
 
+    const TIME_PHASES = {
+      morning: {
+        label: 'เช้า',
+        backdrop: 'radial-gradient(circle at 50% 35%, #5b8ec9 0%, #2a4d7a 56%, #13243b 100%)',
+        hemiTint: 0xfff6e5,
+        hemiBlend: 0.42,
+        hemiMult: 1.32,
+        dirTint: 0xfff0cc,
+        dirBlend: 0.46,
+        dirMult: 1.38,
+        fogTint: 0x7ca2c9,
+        fogBlend: 0.3,
+        rimColor: 0x7cc4ff,
+        rimInt: 0.55,
+        lanternMult: 0.35,
+        teaMult: 0.45,
+        shojiEmissive: 0.25,
+        emissiveMult: 0.55
+      },
+      sunset: {
+        label: 'เย็น',
+        backdrop: 'radial-gradient(circle at 50% 40%, #6e3547 0%, #331b30 56%, #140b18 100%)',
+        hemiTint: 0xffb074,
+        hemiBlend: 0.48,
+        hemiMult: 1.12,
+        dirTint: 0xff8e47,
+        dirBlend: 0.55,
+        dirMult: 1.45,
+        fogTint: 0x59303d,
+        fogBlend: 0.4,
+        rimColor: 0xff7a59,
+        rimInt: 0.78,
+        lanternMult: 0.85,
+        teaMult: 0.95,
+        shojiEmissive: 0.85,
+        emissiveMult: 0.95
+      },
+      night: {
+        label: 'กลางคืน',
+        backdrop: null,
+        hemiTint: 0x324a82,
+        hemiBlend: 0.2,
+        hemiMult: 0.94,
+        dirTint: 0x9bb8ff,
+        dirBlend: 0.2,
+        dirMult: 0.96,
+        fogTint: 0x0d1322,
+        fogBlend: 0.2,
+        rimColor: 0x3a6e9e,
+        rimInt: 0.5,
+        lanternMult: 1.15,
+        teaMult: 1.06,
+        shojiEmissive: 0.95,
+        emissiveMult: 1.04
+      }
+    };
+
+    let timeMode = 'auto';
+    let lastClockCheck = -10;
+    const bkkTimeEl = document.getElementById('stat-bkk-time');
+    const bkkFormatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Bangkok',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+
+    function getThailandTimeInfo() {
+      const parts = bkkFormatter.formatToParts(new Date());
+      let hour = 0;
+      let minute = 0;
+      for (const p of parts) {
+        if (p.type === 'hour') hour = parseInt(p.value, 10) % 24;
+        if (p.type === 'minute') minute = parseInt(p.value, 10);
+      }
+      const phase = (hour >= 6 && hour < 17) ? 'morning' : (hour >= 17 && hour < 19) ? 'sunset' : 'night';
+      const clock = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+      return { hour, minute, phase, clock };
+    }
+
+    function getActiveTimePhase() {
+      if (timeMode !== 'auto' && TIME_PHASES[timeMode]) return timeMode;
+      return getThailandTimeInfo().phase;
+    }
+
+    function updateBackdropForAtmosphere() {
+      const phase = getActiveTimePhase();
+      const tc = TIME_PHASES[phase];
+      bgBackdrop.style.background = (tc && tc.backdrop) ? tc.backdrop : WEATHER_CONFIG[currentWeather].backdrop;
+    }
+
+    function setTimeMode(mode) {
+      if (mode !== 'auto' && !TIME_PHASES[mode]) return;
+      timeMode = mode;
+      document.querySelectorAll('.pill-btn[data-time]').forEach(b => {
+        b.classList.toggle('active', b.dataset.time === mode);
+      });
+      updateBackdropForAtmosphere();
+    }
+
     const tmpColor = new THREE.Color();
+    const tmpTintColor = new THREE.Color();
     function setWeather(name) {
       if (!WEATHER_CONFIG[name]) return;
       currentWeather = name;
-      bgBackdrop.style.background = WEATHER_CONFIG[name].backdrop;
+      updateBackdropForAtmosphere();
       const cp = document.getElementById('chat-panel');
       if (cp) cp.dataset.weather = name;
     }
@@ -3251,6 +3361,8 @@
     }
 
     // 12D. 8 Koi Fish swimming in Central Lagoon
+    let fishAttract = null;
+
     function buildFish() {
       const root = new THREE.Group();
       root.visible = false;
@@ -3323,25 +3435,42 @@
 
           setGroupOpacity(this.root, opacity);
 
-          list.forEach(fish => {
+          const nowMs = performance.now();
+          const attracting = fishAttract && nowMs < fishAttract.expiresAt;
+
+          list.forEach((fish, idx) => {
             const u = fish.userData;
             const t = elapsed * u.speed + u.phase;
-            const x = THREE.MathUtils.clamp(
-              u.centerX + Math.sin(t) * u.radiusX - retreat * 0.3,
-              poolMinX + 0.6,
-              poolMaxX - 0.6
-            );
-            const z = THREE.MathUtils.clamp(
-              u.centerZ + Math.sin(t * 2) * u.radiusZ * 0.72 - retreat * 1.1,
-              poolMinZ + 1.0,
-              poolMaxZ - 0.8
-            );
-            const dx = Math.cos(t) * u.radiusX;
-            const dz = Math.cos(t * 2) * 2 * u.radiusZ * 0.72;
+            let targetX = u.centerX + Math.sin(t) * u.radiusX - retreat * 0.3;
+            let targetZ = u.centerZ + Math.sin(t * 2) * u.radiusZ * 0.72 - retreat * 1.1;
 
-            fish.position.set(x, u.depthY, z);
-            fish.rotation.y = Math.atan2(dx, dz);
-            u.tail.rotation.y = Math.sin(elapsed * 13 + u.phase) * 0.48;
+            if (attracting) {
+              const orbitA = elapsed * 1.45 + idx * 0.78;
+              targetX = fishAttract.x + Math.cos(orbitA) * (0.55 + (idx % 3) * 0.25);
+              targetZ = fishAttract.z + Math.sin(orbitA) * (0.55 + (idx % 3) * 0.25);
+            }
+
+            const clampedX = THREE.MathUtils.clamp(targetX, poolMinX + 0.6, poolMaxX - 0.6);
+            const clampedZ = THREE.MathUtils.clamp(targetZ, poolMinZ + 1.0, poolMaxZ - 0.8);
+
+            if (attracting) {
+              const prevX = fish.position.x;
+              const prevZ = fish.position.z;
+              const nextX = THREE.MathUtils.lerp(prevX, clampedX, 0.045);
+              const nextZ = THREE.MathUtils.lerp(prevZ, clampedZ, 0.045);
+              const dx = nextX - prevX;
+              const dz = nextZ - prevZ;
+              fish.position.set(nextX, u.depthY, nextZ);
+              if (dx * dx + dz * dz > 0.00001) {
+                fish.rotation.y = Math.atan2(dx, dz);
+              }
+            } else {
+              const dx = Math.cos(t) * u.radiusX;
+              const dz = Math.cos(t * 2) * 2 * u.radiusZ * 0.72;
+              fish.position.set(clampedX, u.depthY, clampedZ);
+              fish.rotation.y = Math.atan2(dx, dz);
+            }
+            u.tail.rotation.y = Math.sin(elapsed * (attracting ? 18 : 13) + u.phase) * 0.48;
           });
         }
       };
@@ -3410,6 +3539,250 @@
           sendRoomEvent('weather_sync', { weather: w });
         }
       });
+    });
+
+    document.querySelectorAll('.pill-btn[data-time]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.time;
+        setTimeMode(t);
+        if (sendRoomEvent) {
+          sendRoomEvent('time_sync', { timeMode: t });
+        }
+      });
+    });
+
+    // =========================================================================
+    // 13b. Live Spirit Wisps (Online Presence Orbs)
+    // =========================================================================
+    const wispGroup = new THREE.Group();
+    scene.add(wispGroup);
+    const wispMap = new Map();
+    const WISP_PALETTE = [0x7ef9ff, 0xffb7e2, 0xffe38f, 0x9effa8, 0xb8a8ff, 0xffa87a];
+
+    function pickWispColor(id) {
+      let hash = 0;
+      for (let i = 0; i < id.length; i++) {
+        hash = (hash * 31 + id.charCodeAt(i)) | 0;
+      }
+      return WISP_PALETTE[Math.abs(hash) % WISP_PALETTE.length];
+    }
+
+    function createWisp(id) {
+      const colorHex = pickWispColor(id);
+      const group = new THREE.Group();
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: colorHex,
+        emissiveIntensity: 1.5,
+        toneMapped: false,
+        transparent: true,
+        opacity: 0.92
+      });
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false
+      });
+      const core = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), coreMat);
+      const halo = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), haloMat);
+      group.add(core, halo);
+      wispGroup.add(group);
+
+      let hash = 0;
+      for (let i = 0; i < id.length; i++) hash = (hash * 17 + id.charCodeAt(i)) | 0;
+      const seed = Math.abs(hash) % 1000;
+
+      return {
+        id,
+        group,
+        coreMat,
+        haloMat,
+        halo,
+        angle: (seed / 1000) * Math.PI * 2,
+        radius: 2.3 + (seed % 5) * 0.58,
+        baseY: waterY + 1.45 + (seed % 4) * 0.42,
+        speed: 0.22 + (seed % 3) * 0.07,
+        flare: 0
+      };
+    }
+
+    function syncWisps(activeIds) {
+      const uniqueIds = Array.from(new Set(activeIds.filter(Boolean))).slice(0, 20);
+      const keepSet = new Set(uniqueIds);
+
+      for (const [id, w] of wispMap.entries()) {
+        if (!keepSet.has(id)) {
+          wispGroup.remove(w.group);
+          w.group.traverse(child => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) child.material.dispose();
+          });
+          wispMap.delete(id);
+        }
+      }
+
+      for (const id of uniqueIds) {
+        if (!wispMap.has(id)) {
+          wispMap.set(id, createWisp(id));
+        }
+      }
+    }
+
+    function flareWisp(id) {
+      const w = wispMap.get(id);
+      if (w) w.flare = 1.0;
+    }
+
+    function updateWisps(dt, elapsed) {
+      for (const w of wispMap.values()) {
+        w.angle += dt * w.speed;
+        w.flare = Math.max(0, w.flare - dt * 0.85);
+        const x = Math.cos(w.angle) * w.radius;
+        const z = 1.5 + Math.sin(w.angle) * (w.radius * 0.78);
+        const y = w.baseY + Math.sin(elapsed * 2.1 + w.angle * 2) * 0.22 + w.flare * 0.55;
+        w.group.position.set(x, y, z);
+        w.group.rotation.y = elapsed * 1.4;
+        w.group.rotation.x = Math.sin(elapsed * 1.1 + w.angle) * 0.25;
+        const scale = 1 + w.flare * 0.9;
+        w.group.scale.setScalar(scale);
+        w.coreMat.emissiveIntensity = 1.45 + w.flare * 2.4;
+        w.haloMat.opacity = 0.24 + w.flare * 0.45;
+      }
+    }
+
+    // =========================================================================
+    // 13c. Interactive 3D Touch (Water Ripples + Koi Attract + Sky Lanterns)
+    // =========================================================================
+    const skyLanterns = [];
+    const lanternPaperGeo = new THREE.BoxGeometry(0.28, 0.36, 0.28);
+    const lanternCoreGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+    const lanternRimGeo = new THREE.BoxGeometry(0.3, 0.05, 0.3);
+
+    function spawnSkyLantern(x, y, z) {
+      if (skyLanterns.length >= 18) {
+        const oldest = skyLanterns.shift();
+        scene.remove(oldest.group);
+        oldest.paperMat.dispose();
+        oldest.coreMat.dispose();
+        oldest.rimMat.dispose();
+      }
+      const group = new THREE.Group();
+      const paperMat = new THREE.MeshStandardMaterial({
+        color: 0xffb36b,
+        emissive: 0xff7a2e,
+        emissiveIntensity: 1.35,
+        transparent: true,
+        opacity: 0
+      });
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xfff2b2,
+        transparent: true,
+        opacity: 0,
+        toneMapped: false
+      });
+      const rimMat = new THREE.MeshStandardMaterial({
+        color: 0x4a2518,
+        transparent: true,
+        opacity: 0
+      });
+
+      const paper = new THREE.Mesh(lanternPaperGeo, paperMat);
+      const core = new THREE.Mesh(lanternCoreGeo, coreMat);
+      core.position.y = -0.05;
+      const rim = new THREE.Mesh(lanternRimGeo, rimMat);
+      rim.position.y = -0.18;
+
+      group.add(paper, core, rim);
+      group.position.set(x, y, z);
+      scene.add(group);
+
+      skyLanterns.push({
+        group,
+        paperMat,
+        coreMat,
+        rimMat,
+        age: 0,
+        life: 9.5,
+        swayPhase: Math.random() * Math.PI * 2,
+        baseX: x,
+        baseZ: z
+      });
+    }
+
+    function updateSkyLanterns(dt, elapsed) {
+      for (let i = skyLanterns.length - 1; i >= 0; i--) {
+        const l = skyLanterns[i];
+        l.age += dt;
+        const p = l.age / l.life;
+        if (p >= 1) {
+          scene.remove(l.group);
+          l.paperMat.dispose();
+          l.coreMat.dispose();
+          l.rimMat.dispose();
+          skyLanterns.splice(i, 1);
+          continue;
+        }
+        const alpha = p < 0.12 ? p / 0.12 : p > 0.72 ? (1 - p) / 0.28 : 1;
+        l.group.position.y += dt * 1.15;
+        l.group.position.x = l.baseX + Math.sin(elapsed * 0.9 + l.swayPhase) * 0.45;
+        l.group.position.z = l.baseZ + Math.cos(elapsed * 0.75 + l.swayPhase) * 0.35;
+        l.group.rotation.y += dt * 0.35;
+        l.paperMat.opacity = alpha * 0.9;
+        l.coreMat.opacity = alpha;
+        l.rimMat.opacity = alpha * 0.95;
+      }
+    }
+
+    function triggerWaterTouch(x, z) {
+      const cx = THREE.MathUtils.clamp(x, poolMinX + 0.4, poolMaxX - 0.4);
+      const cz = THREE.MathUtils.clamp(z, poolMinZ + 0.4, poolMaxZ - 0.4);
+      spawnRipple(cx, cz, 3.8, 1.15, 0xc7f2ff);
+      spawnRipple(cx, cz, 2.5, 1.45, 0xffffff);
+      fishAttract = { x: cx, z: cz, expiresAt: performance.now() + 3800 };
+    }
+
+    const touchRaycaster = new THREE.Raycaster();
+    const touchPointer = new THREE.Vector2();
+    let pointerDownInfo = null;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      pointerDownInfo = { x: e.clientX, y: e.clientY, time: performance.now() };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!pointerDownInfo || e.button !== 0) return;
+      const dist = Math.hypot(e.clientX - pointerDownInfo.x, e.clientY - pointerDownInfo.y);
+      const dur = performance.now() - pointerDownInfo.time;
+      pointerDownInfo = null;
+      if (dist >= 6 || dur > 450) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      touchPointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      touchPointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      touchRaycaster.setFromCamera(touchPointer, camera);
+
+      const hits = touchRaycaster.intersectObjects([waterReflector, diorama], true);
+      const hit = hits.find(h => h.object && h.object.visible);
+      if (!hit) return;
+
+      if (hit.object === waterReflector) {
+        const rx = Number(hit.point.x.toFixed(2));
+        const rz = Number(hit.point.z.toFixed(2));
+        triggerWaterTouch(rx, rz);
+        if (sendRoomEvent) {
+          sendRoomEvent('ripple_tap', { x: rx, z: rz });
+        }
+      } else {
+        const lx = Number(hit.point.x.toFixed(2));
+        const ly = Number(Math.max(waterY + 1.2, hit.point.y + 0.6).toFixed(2));
+        const lz = Number(hit.point.z.toFixed(2));
+        spawnSkyLantern(lx, ly, lz);
+        if (sendRoomEvent) {
+          sendRoomEvent('sky_lantern', { x: lx, y: ly, z: lz });
+        }
+      }
     });
 
     // Camera Presets
@@ -3506,19 +3879,36 @@
       coreWaterfallMat.uniforms.uTime.value = elapsed;
       foamWaterfallMat.uniforms.uTime.value = elapsed;
 
-      // Smooth weather transitions
+      // Smooth weather & Thailand time-of-day transitions
       const wc = WEATHER_CONFIG[currentWeather];
-      tmpColor.setHex(wc.fogColor);
+      const activePhase = getActiveTimePhase();
+      const tc = TIME_PHASES[activePhase];
+
+      if (elapsed - lastClockCheck >= 1) {
+        lastClockCheck = elapsed;
+        const info = getThailandTimeInfo();
+        if (bkkTimeEl) {
+          bkkTimeEl.textContent = `${info.clock} (${TIME_PHASES[activePhase].label})`;
+        }
+        if (timeMode === 'auto') {
+          updateBackdropForAtmosphere();
+        }
+      }
+
+      tmpColor.setHex(wc.fogColor).lerp(tmpTintColor.setHex(tc.fogTint), tc.fogBlend);
       scene.fog.color.lerp(tmpColor, lerpRate);
-      tmpColor.setHex(wc.hemiSky);
+      tmpColor.setHex(wc.hemiSky).lerp(tmpTintColor.setHex(tc.hemiTint), tc.hemiBlend);
       hemiLight.color.lerp(tmpColor, lerpRate);
       tmpColor.setHex(wc.hemiGround);
       hemiLight.groundColor.lerp(tmpColor, lerpRate);
-      hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, wc.hemiInt, lerpRate);
+      hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, wc.hemiInt * tc.hemiMult, lerpRate);
 
-      tmpColor.setHex(wc.dirColor);
+      tmpColor.setHex(wc.dirColor).lerp(tmpTintColor.setHex(tc.dirTint), tc.dirBlend);
       dirLight.color.lerp(tmpColor, lerpRate);
-      dirLight.intensity = THREE.MathUtils.lerp(dirLight.intensity, wc.dirInt, lerpRate);
+      dirLight.intensity = THREE.MathUtils.lerp(dirLight.intensity, wc.dirInt * tc.dirMult, lerpRate);
+      tmpColor.setHex(tc.rimColor);
+      rimLight.color.lerp(tmpColor, lerpRate);
+      rimLight.intensity = THREE.MathUtils.lerp(rimLight.intensity, tc.rimInt, lerpRate);
 
       tmpColor.setHex(wc.foliageColor);
       foliageMat.color.lerp(tmpColor, lerpRate);
@@ -3557,12 +3947,16 @@
       // Gentle tranquil lighting (reduced harsh bloom on Tea House & soft lantern glow)
       const flicker = 0.96 + 0.04 * Math.sin(elapsed * 3.5) + 0.02 * Math.sin(elapsed * 8.1);
       const fireFlicker = 0.9 + 0.1 * Math.sin(elapsed * 6.2) + 0.05 * Math.cos(elapsed * 13.4);
-      teaHouseLight.intensity = 1.35 * flicker;
+      teaHouseLight.intensity = 1.35 * tc.teaMult * flicker;
       campfireLight.intensity = 1.55 * fireFlicker;
-      toriiLight.intensity = weatherState.lanternPower * 0.72 * flicker;
-      lanternLights.forEach(l => (l.intensity = weatherState.lanternPower * 0.85 * flicker));
+      toriiLight.intensity = weatherState.lanternPower * tc.lanternMult * 0.72 * flicker;
+      lanternLights.forEach(l => (l.intensity = weatherState.lanternPower * tc.lanternMult * 0.85 * flicker));
       crystalLight.intensity = 1.25 + 0.15 * Math.sin(elapsed * 1.5);
-      emissiveMat.emissiveIntensity = 1.12 + (weatherState.lanternPower - 1.1) * 0.22;
+      emissiveMat.emissiveIntensity = (1.12 + (weatherState.lanternPower - 1.1) * 0.22) * tc.emissiveMult;
+      shojiMat.emissiveIntensity = THREE.MathUtils.lerp(shojiMat.emissiveIntensity, tc.shojiEmissive, lerpRate);
+
+      updateWisps(dt, elapsed);
+      updateSkyLanterns(dt, elapsed);
 
       // Campfire embers
       for (let i = 0; i < EMBER_COUNT; i++) {
@@ -4244,6 +4638,7 @@
           time: payload.time || formatNow(),
           isSelf: false
         });
+        flareWisp(payload.clientId);
       } else if (type === 'playlist_add' && payload.track) {
         if (addTrackToList(payload.track, false, false)) {
           setNowPlayingText(`♪ ${sender} เพิ่ม: ${payload.track.title}`);
@@ -4271,6 +4666,12 @@
         if (syncPresenceState) syncPresenceState();
       } else if (type === 'creature_sync' && payload.key) {
         toggleCreature(payload.key);
+      } else if (type === 'time_sync' && payload.timeMode) {
+        setTimeMode(payload.timeMode);
+      } else if (type === 'ripple_tap' && typeof payload.x === 'number' && typeof payload.z === 'number') {
+        triggerWaterTouch(payload.x, payload.z);
+      } else if (type === 'sky_lantern' && typeof payload.x === 'number' && typeof payload.z === 'number') {
+        spawnSkyLantern(payload.x, typeof payload.y === 'number' ? payload.y : waterY + 2.0, payload.z);
       }
     }
 
@@ -4283,15 +4684,17 @@
             config: { presence: { key: clientId } }
           });
 
-          ['chat', 'playlist_add', 'play_track', 'weather_sync', 'creature_sync'].forEach(ev => {
+          ['chat', 'playlist_add', 'play_track', 'weather_sync', 'creature_sync', 'time_sync', 'ripple_tap', 'sky_lantern'].forEach(ev => {
             channel.on('broadcast', { event: ev }, ({ payload }) => handleIncomingRoomEvent(ev, payload));
           });
 
           channel
             .on('presence', { event: 'sync' }, () => {
               const stateMap = channel.presenceState();
-              const count = Object.keys(stateMap).length;
+              const activeKeys = Object.keys(stateMap);
+              const count = activeKeys.length;
               chatOnlineCount.textContent = `${Math.max(1, count)} ออนไลน์`;
+              syncWisps([clientId, ...activeKeys]);
 
               // Late-joiner sync: adopt the most recently updated peer's track, playlist & weather
               if (!hasSyncedInitialState && stateUpdatedAt === 0) {
@@ -4374,6 +4777,7 @@
         }
         peers.set(clientId, Date.now());
         chatOnlineCount.textContent = `${peers.size} ออนไลน์`;
+        syncWisps([...peers.keys()]);
       };
 
       bc.onmessage = e => {
@@ -4405,6 +4809,7 @@
       };
     }
 
+    syncWisps([clientId]);
     initChat();
 
     chatForm.addEventListener('submit', e => {
@@ -4422,15 +4827,18 @@
         if (sendRoomEvent) sendRoomEvent('playlist_add', { track });
         if (ytMatch.cleanText) {
           appendMessage({ sender, text: ytMatch.cleanText, time, isSelf: true });
+          flareWisp(clientId);
           if (sendRoomEvent) sendRoomEvent('chat', { text: ytMatch.cleanText, time });
         } else {
           appendMessage({ text: `♪ ${sender} เปิดเพลงใหม่ให้ห้องแล้ว`, isSystem: true });
+          flareWisp(clientId);
         }
         chatInput.value = '';
         return;
       }
 
       appendMessage({ sender, text: rawText, time, isSelf: true });
+      flareWisp(clientId);
       if (sendRoomEvent) sendRoomEvent('chat', { text: rawText, time });
       chatInput.value = '';
     });
