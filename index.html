@@ -3973,8 +3973,8 @@
     // 16. Real-Time Chat System (Supabase Realtime Ready + Local BroadcastChannel)
     //     ใส่ SUPABASE_URL และ SUPABASE_ANON_KEY ด้านล่างเพื่อเปิดแชทออนไลน์ข้ามเครื่องบน Vercel
     // =========================================================================
-    const SUPABASE_URL = '';
-    const SUPABASE_ANON_KEY = '';
+    const SUPABASE_URL = 'https://ifmzqtqohdywacbumtqw.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_CLTqwAH6bO0_srrLnzQSZw_QqiK1eDN';
 
     const ROOM_CHANNEL = 'zen-sanctuary-room';
     const clientId = Math.random().toString(36).slice(2, 10);
@@ -4062,6 +4062,9 @@
     }
 
     let sendRoomEvent = null;
+    let syncPresenceState = null;
+    let stateUpdatedAt = 0;
+    let hasSyncedInitialState = false;
 
     // =========================================================================
     // 15B. YouTube Playlist & In-App Add-Song Manager (localStorage + Room Sync)
@@ -4246,17 +4249,26 @@
           setNowPlayingText(`♪ ${sender} เพิ่ม: ${payload.track.title}`);
           wakeChat();
         }
+        stateUpdatedAt = Date.now();
+        hasSyncedInitialState = true;
+        if (syncPresenceState) syncPresenceState();
       } else if (type === 'play_track' && payload.track) {
         addTrackToList(payload.track, false, false);
         playTrack(payload.track.id, true, false);
         setNowPlayingText(`♪ ${sender} เปิด: ${payload.track.title}`);
         wakeChat();
+        stateUpdatedAt = Date.now();
+        hasSyncedInitialState = true;
+        if (syncPresenceState) syncPresenceState();
       } else if (type === 'weather_sync' && payload.weather) {
         setWeather(payload.weather);
         waterAudio.syncWeather(payload.weather);
         document.querySelectorAll('.pill-btn[data-weather]').forEach(b => {
           b.classList.toggle('active', b.dataset.weather === payload.weather);
         });
+        stateUpdatedAt = Date.now();
+        hasSyncedInitialState = true;
+        if (syncPresenceState) syncPresenceState();
       } else if (type === 'creature_sync' && payload.key) {
         toggleCreature(payload.key);
       }
@@ -4277,15 +4289,59 @@
 
           channel
             .on('presence', { event: 'sync' }, () => {
-              const count = Object.keys(channel.presenceState()).length;
+              const stateMap = channel.presenceState();
+              const count = Object.keys(stateMap).length;
               chatOnlineCount.textContent = `${Math.max(1, count)} ออนไลน์`;
+
+              // Late-joiner sync: adopt the most recently updated peer's track, playlist & weather
+              if (!hasSyncedInitialState && stateUpdatedAt === 0) {
+                let latestPeer = null;
+                for (const [key, entries] of Object.entries(stateMap)) {
+                  if (key === clientId || !Array.isArray(entries)) continue;
+                  for (const entry of entries) {
+                    if (entry && entry.updatedAt > (latestPeer?.updatedAt || 0)) {
+                      latestPeer = entry;
+                    }
+                  }
+                }
+                if (latestPeer) {
+                  hasSyncedInitialState = true;
+                  if (Array.isArray(latestPeer.playlist)) {
+                    latestPeer.playlist.forEach(t => addTrackToList(t, false, false));
+                  }
+                  if (latestPeer.track && latestPeer.track.id && latestPeer.track.id !== activeTrackId) {
+                    addTrackToList(latestPeer.track, false, false);
+                    playTrack(latestPeer.track.id, false, false);
+                    setNowPlayingText(`♪ ${latestPeer.track.title}`);
+                  }
+                  if (latestPeer.weather && latestPeer.weather !== currentWeather) {
+                    setWeather(latestPeer.weather);
+                    waterAudio.syncWeather(latestPeer.weather);
+                    document.querySelectorAll('.pill-btn[data-weather]').forEach(b => {
+                      b.classList.toggle('active', b.dataset.weather === latestPeer.weather);
+                    });
+                  }
+                }
+              }
             })
             .subscribe(async status => {
               if (status === 'SUBSCRIBED') {
                 chatModeLabel.textContent = 'Supabase Live';
-                await channel.track({ nick: nickInput.value.trim(), joinedAt: Date.now() });
+                await syncPresenceState();
               }
             });
+
+          syncPresenceState = async () => {
+            const currentTrack = playlist.find(t => t.id === activeTrackId) || playlist[0];
+            await channel.track({
+              nick: nickInput.value.trim(),
+              joinedAt: Date.now(),
+              updatedAt: stateUpdatedAt,
+              track: currentTrack,
+              weather: currentWeather,
+              playlist: playlist.slice(0, 20)
+            });
+          };
 
           sendRoomEvent = (event, data = {}) => {
             const payload = {
@@ -4294,6 +4350,11 @@
               ...data
             };
             channel.send({ type: 'broadcast', event, payload });
+            if (event === 'play_track' || event === 'playlist_add' || event === 'weather_sync') {
+              stateUpdatedAt = Date.now();
+              hasSyncedInitialState = true;
+              syncPresenceState();
+            }
           };
           return;
         } catch (err) {
