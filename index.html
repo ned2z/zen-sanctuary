@@ -5324,90 +5324,169 @@
       }
     }
 
+    async function loadSupabaseClient() {
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+        'https://esm.sh/@supabase/supabase-js@2'
+      ];
+      for (const u of urls) {
+        try {
+          const mod = await import(u);
+          if (mod && typeof mod.createClient === 'function') return mod.createClient;
+        } catch (err) {
+          console.warn('Supabase CDN load failed:', u, err);
+        }
+      }
+      throw new Error('All Supabase CDNs failed');
+    }
+
     async function initChat() {
       if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+        chatModeLabel.textContent = 'กำลังเชื่อมต่อ...';
         try {
-          const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
-          const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-          const channel = supabase.channel(ROOM_CHANNEL, {
-            config: { presence: { key: clientId } }
+          const createClient = await loadSupabaseClient();
+          const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            realtime: { params: { eventsPerSecond: 10 } }
           });
 
-          ['chat', 'playlist_add', 'play_track', 'weather_sync', 'creature_sync', 'time_sync', 'ripple_tap', 'sky_lantern', 'girl_wave'].forEach(ev => {
-            channel.on('broadcast', { event: ev }, ({ payload }) => handleIncomingRoomEvent(ev, payload));
-          });
+          let activeChannel = null;
+          let reconnectTimer = null;
+          let retryCount = 0;
 
-          channel
-            .on('presence', { event: 'sync' }, () => {
-              const stateMap = channel.presenceState();
-              const activeKeys = Object.keys(stateMap);
-              const count = activeKeys.length;
-              chatOnlineCount.textContent = `${Math.max(1, count)} ออนไลน์`;
-              syncWisps([clientId, ...activeKeys]);
+          const updateFromPresence = () => {
+            if (!activeChannel) return;
+            const stateMap = activeChannel.presenceState();
+            const activeKeys = Object.keys(stateMap);
+            const count = activeKeys.length;
+            chatOnlineCount.textContent = `${Math.max(1, count)} ออนไลน์`;
+            syncWisps([clientId, ...activeKeys]);
 
-              // Late-joiner sync: adopt the most recently updated peer's track, playlist & weather
-              if (!hasSyncedInitialState && stateUpdatedAt === 0) {
-                let latestPeer = null;
-                for (const [key, entries] of Object.entries(stateMap)) {
-                  if (key === clientId || !Array.isArray(entries)) continue;
-                  for (const entry of entries) {
-                    if (entry && entry.updatedAt > (latestPeer?.updatedAt || 0)) {
-                      latestPeer = entry;
-                    }
-                  }
-                }
-                if (latestPeer) {
-                  hasSyncedInitialState = true;
-                  if (Array.isArray(latestPeer.playlist)) {
-                    latestPeer.playlist.forEach(t => addTrackToList(t, false, false));
-                  }
-                  if (latestPeer.track && latestPeer.track.id && latestPeer.track.id !== activeTrackId) {
-                    addTrackToList(latestPeer.track, false, false);
-                    playTrack(latestPeer.track.id, false, false);
-                    setNowPlayingText(`♪ ${latestPeer.track.title}`);
-                  }
-                  if (latestPeer.weather && latestPeer.weather !== currentWeather) {
-                    setWeather(latestPeer.weather);
-                    waterAudio.syncWeather(latestPeer.weather);
-                    document.querySelectorAll('.pill-btn[data-weather]').forEach(b => {
-                      b.classList.toggle('active', b.dataset.weather === latestPeer.weather);
-                    });
+            // Late-joiner sync: adopt the most recently updated peer's track, playlist, weather & timeMode
+            if (!hasSyncedInitialState && stateUpdatedAt === 0) {
+              let latestPeer = null;
+              for (const [key, entries] of Object.entries(stateMap)) {
+                if (key === clientId || !Array.isArray(entries)) continue;
+                for (const entry of entries) {
+                  if (entry && entry.updatedAt > (latestPeer?.updatedAt || 0)) {
+                    latestPeer = entry;
                   }
                 }
               }
-            })
-            .subscribe(async status => {
-              if (status === 'SUBSCRIBED') {
-                chatModeLabel.textContent = 'Supabase Live';
-                await syncPresenceState();
+              if (latestPeer) {
+                hasSyncedInitialState = true;
+                if (Array.isArray(latestPeer.playlist)) {
+                  latestPeer.playlist.forEach(t => addTrackToList(t, false, false));
+                }
+                if (latestPeer.track && latestPeer.track.id && latestPeer.track.id !== activeTrackId) {
+                  addTrackToList(latestPeer.track, false, false);
+                  playTrack(latestPeer.track.id, false, false);
+                  setNowPlayingText(`♪ ${latestPeer.track.title}`);
+                }
+                if (latestPeer.weather && latestPeer.weather !== currentWeather) {
+                  setWeather(latestPeer.weather);
+                  waterAudio.syncWeather(latestPeer.weather);
+                  document.querySelectorAll('.pill-btn[data-weather]').forEach(b => {
+                    b.classList.toggle('active', b.dataset.weather === latestPeer.weather);
+                  });
+                }
+                if (latestPeer.timeMode && latestPeer.timeMode !== timeMode) {
+                  setTimeMode(latestPeer.timeMode);
+                }
               }
-            });
+            }
+          };
 
           syncPresenceState = async () => {
+            if (!activeChannel) return;
             const currentTrack = playlist.find(t => t.id === activeTrackId) || playlist[0];
-            await channel.track({
-              nick: nickInput.value.trim(),
-              joinedAt: Date.now(),
-              updatedAt: stateUpdatedAt,
-              track: currentTrack,
-              weather: currentWeather,
-              playlist: playlist.slice(0, 20)
+            try {
+              await activeChannel.track({
+                nick: nickInput.value.trim(),
+                joinedAt: Date.now(),
+                updatedAt: stateUpdatedAt,
+                track: currentTrack,
+                weather: currentWeather,
+                timeMode,
+                playlist: playlist.slice(0, 20)
+              });
+            } catch (e) {
+              console.warn('Presence track failed:', e);
+            }
+          };
+
+          const connectChannel = () => {
+            if (reconnectTimer) {
+              clearTimeout(reconnectTimer);
+              reconnectTimer = null;
+            }
+            if (activeChannel) {
+              try { supabase.removeChannel(activeChannel); } catch {}
+              activeChannel = null;
+            }
+
+            const ch = supabase.channel(ROOM_CHANNEL, {
+              config: { broadcast: { self: false }, presence: { key: clientId } }
             });
+            activeChannel = ch;
+
+            ['chat', 'playlist_add', 'play_track', 'weather_sync', 'creature_sync', 'time_sync', 'ripple_tap', 'sky_lantern', 'girl_wave'].forEach(ev => {
+              ch.on('broadcast', { event: ev }, ({ payload }) => handleIncomingRoomEvent(ev, payload));
+            });
+
+            ch
+              .on('presence', { event: 'sync' }, updateFromPresence)
+              .on('presence', { event: 'join' }, ({ key }) => {
+                updateFromPresence();
+                if (key && key !== clientId) {
+                  appendMessage({ text: '✨ มีเพื่อนร่วมห้องเข้ามาในสวนเซน', isSystem: true });
+                }
+              })
+              .on('presence', { event: 'leave' }, updateFromPresence)
+              .subscribe(async status => {
+                if (ch !== activeChannel) return;
+                if (status === 'SUBSCRIBED') {
+                  retryCount = 0;
+                  chatModeLabel.textContent = 'Supabase Live';
+                  await syncPresenceState();
+                  updateFromPresence();
+                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                  chatModeLabel.textContent = 'กำลังต่อใหม่...';
+                  const delay = Math.min(8000, 1500 + retryCount * 1500);
+                  retryCount++;
+                  reconnectTimer = setTimeout(connectChannel, delay);
+                }
+              });
           };
 
           sendRoomEvent = (event, data = {}) => {
+            if (!activeChannel) return;
             const payload = {
               clientId,
               sender: nickInput.value.trim() || 'เพื่อนร่วมห้อง',
               ...data
             };
-            channel.send({ type: 'broadcast', event, payload });
-            if (event === 'play_track' || event === 'playlist_add' || event === 'weather_sync') {
+            activeChannel.send({ type: 'broadcast', event, payload });
+            if (event === 'play_track' || event === 'playlist_add' || event === 'weather_sync' || event === 'time_sync') {
               stateUpdatedAt = Date.now();
               hasSyncedInitialState = true;
               syncPresenceState();
             }
           };
+
+          connectChannel();
+
+          // Reconnect automatically when returning to mobile/desktop tab or regaining network
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && (!activeChannel || activeChannel.state !== 'joined')) {
+              chatModeLabel.textContent = 'กำลังต่อใหม่...';
+              connectChannel();
+            }
+          });
+          window.addEventListener('online', () => {
+            if (!activeChannel || activeChannel.state !== 'joined') {
+              connectChannel();
+            }
+          });
           return;
         } catch (err) {
           console.warn('Supabase init failed, falling back to local BroadcastChannel:', err);
