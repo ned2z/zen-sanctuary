@@ -4182,7 +4182,7 @@
         radius: 2.3 + (seed % 5) * 0.58,
         baseY: waterY + 1.45 + (seed % 4) * 0.42,
         speed: 0.22 + (seed % 3) * 0.07,
-        flare: 0
+        flareTime: -1
       };
     }
 
@@ -4210,14 +4210,31 @@
 
     function flareWisp(id) {
       const w = wispMap.get(id);
-      if (w) w.flare = 1.0;
+      if (w) w.flareTime = 0;
+    }
+
+    function evalDoubleFlash(t) {
+      if (t < 0 || t >= 1.45) return 0;
+      if (t < 0.04) return (t / 0.04) * 0.92;
+      if (t < 0.18) {
+        const p = (t - 0.04) / 0.14;
+        return 0.06 + Math.pow(1 - p, 1.8) * 0.86;
+      }
+      if (t < 0.25) return 0.05;
+      if (t < 0.31) return 0.05 + ((t - 0.25) / 0.06) * 0.95;
+      const p = (t - 0.31) / 1.14;
+      return Math.pow(Math.max(0, 1 - p), 2.2);
     }
 
     function updateWisps(dt, elapsed) {
       for (const w of wispMap.values()) {
         w.angle += dt * w.speed;
-        w.flare = Math.max(0, w.flare - dt * 0.9);
-        const flash = Math.pow(w.flare, 1.35);
+        let flash = 0;
+        if (w.flareTime >= 0) {
+          w.flareTime += dt;
+          flash = evalDoubleFlash(w.flareTime);
+          if (w.flareTime >= 1.45) w.flareTime = -1;
+        }
         const x = Math.cos(w.angle) * w.radius;
         const z = 1.5 + Math.sin(w.angle) * (w.radius * 0.78);
         const y = w.baseY + Math.sin(elapsed * 2.1 + w.angle * 2) * 0.22 + flash * 0.45;
