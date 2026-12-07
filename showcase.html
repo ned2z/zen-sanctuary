@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zen Sanctuary — สถาปัตยกรรม เทคนิค และองค์ประกอบโลก 3 มิติ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --bg-alt: #F3EEE5;
+      --surface: #FFFFFF;
+      --surface-soft: #FCFBF8;
+      --text: #1F2A24;
+      --text-muted: #56635A;
+      --text-soft: #758279;
+      --accent: #3D7A5A;
+      --accent-soft: rgba(61, 122, 90, 0.11);
+      --terra: #C86D51;
+      --terra-soft: rgba(200, 109, 81, 0.12);
+      --stream: #2E6F95;
+      --stream-soft: rgba(46, 111, 149, 0.12);
+      --gold: #B6832C;
+      --border: #E6E0D4;
+      --shadow: 0 10px 30px rgba(31, 42, 36, 0.06);
+      --shadow-sm: 0 4px 14px rgba(31, 42, 36, 0.05);
+      --code-bg: #F1ECE3;
+      --nav-bg: rgba(250, 247, 242, 0.88);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #151917;
+      --bg-alt: #1C221F;
+      --surface: #1E2522;
+      --surface-soft: #242C28;
+      --text: #ECF0EC;
+      --text-muted: #B0BDB4;
+      --text-soft: #85948A;
+      --accent: #68B388;
+      --accent-soft: rgba(104, 179, 136, 0.15);
+      --terra: #E68D70;
+      --terra-soft: rgba(230, 141, 112, 0.15);
+      --stream: #6DB4DB;
+      --stream-soft: rgba(109, 180, 219, 0.15);
+      --gold: #E4B45E;
+      --border: #2E3732;
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.25);
+      --code-bg: #121614;
+      --nav-bg: rgba(21, 25, 23, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Noto Sans Thai', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.82;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    code {
+      background: var(--code-bg);
+      color: var(--stream);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.86em;
+      border: 1px solid var(--border);
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Sticky Top Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 22px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--stream));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+    }
+
+    .nav-links::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-pill {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .nav-pill:hover, .nav-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-theme {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-theme:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-live {
+      background: var(--accent);
+      color: #fff;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(61, 122, 90, 0.24);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-live:hover {
+      transform: translateY(-1px);
+      opacity: 0.94;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 46px 0 36px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 4.2vw, 44px);
+      line-height: 1.28;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 14px;
+    }
+
+    .hero-lead {
+      font-size: clamp(16px, 1.8vw, 18.5px);
+      color: var(--text-muted);
+      max-width: 780px;
+      margin-bottom: 26px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-val {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .figure-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .figure-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+    }
+
+    .figure-caption {
+      padding: 12px 8px 4px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Sections */
+    section.doc-section {
+      padding: 54px 0 18px;
+      scroll-margin-top: 68px;
+    }
+
+    .section-head {
+      margin-bottom: 24px;
+    }
+
+    .section-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--terra);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .section-head h2 {
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    .section-head p {
+      color: var(--text-muted);
+      max-width: 760px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card h3 {
+      font-size: 18px;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .catalog-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease;
+    }
+
+    .catalog-item:hover {
+      transform: translateY(-2px);
+    }
+
+    .catalog-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .catalog-title {
+      font-weight: 700;
+      font-size: 15.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-alt);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .badge.green { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .badge.blue { background: var(--stream-soft); color: var(--stream); border-color: transparent; }
+    .badge.terra { background: var(--terra-soft); color: var(--terra); border-color: transparent; }
+
+    .catalog-item p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    /* Callout boxes */
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--surface-soft);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 14px 14px 0;
+      padding: 16px 20px;
+      margin: 18px 0;
+    }
+
+    .callout.blue { border-left-color: var(--stream); }
+    .callout.terra { border-left-color: var(--terra); }
+
+    .callout strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .callout p {
+      font-size: 14.5px;
+      color: var(--text-muted);
+    }
+
+    /* SVG Diagram Containers */
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-top: 18px;
+    }
+
+    .diagram-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* List Styling */
+    .clean-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .clean-list li {
+      position: relative;
+      padding-left: 20px;
+      font-size: 14.5px;
+      color: var(--text-muted);
+    }
+
+    .clean-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+      margin-top: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      font-size: 14.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-alt);
+      font-weight: 700;
+      color: var(--text);
+      font-size: 13.5px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td {
+      color: var(--text-muted);
+    }
+
+    /* Interactive Thailand Time Pill Demo */
+    .time-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .time-chip {
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .time-chip b {
+      color: var(--text);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 56px;
+      padding: 34px 0 46px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-alt);
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-inner p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .grid-3, .grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .topbar-inner {
+        padding: 10px 14px;
+      }
+      .nav-links {
+        display: none;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .grid-2, .grid-3, .grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark">⛩️</span>
+        <span>Zen Sanctuary Docs</span>
+      </a>
+      <nav class="nav-links" aria-label="หัวข้อหลัก">
+        <a class="nav-pill" href="#world-atlas">11 องค์ประกอบฉาก</a>
+        <a class="nav-pill" href="#voxel-engine">Voxel Engine</a>
+        <a class="nav-pill" href="#water-time">น้ำ &amp; เวลาไทย</a>
+        <a class="nav-pill" href="#character-wildlife">ตัวละคร &amp; สัตว์</a>
+        <a class="nav-pill" href="#audio-multiplayer">เสียง &amp; Multiplayer</a>
+        <a class="nav-pill" href="#mobile-cool">Mobile Cool Mode</a>
+      </nav>
+      <div class="top-controls">
+        <button class="btn-theme" id="theme-toggle" type="button" aria-label="สลับธีมสว่างหรือมืด">
+          <span id="theme-icon">🌙</span>
+          <span id="theme-label">โหมดกลางคืน</span>
+        </button>
+        <a class="btn-live" href="./index.html">เปิดฉาก 3D Live →</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero Section -->
+    <section class="hero">
+      <span class="eyebrow">Architecture &amp; Technical Showcase · Single-File Three.js Web App</span>
+      <h1>Zen Sanctuary — สรุปงานออกแบบ องค์ประกอบฉาก และเทคนิคเบื้องหลังทั้งหมด</h1>
+      <p class="hero-lead">
+        หน้าสรุปนี้รวบรวมองค์ประกอบ 3 มิติทั้งหมดของห้องพักใจสไตล์ Zen Voxel ตั้งแต่โครงสร้างกริด <code>128×44×128</code> ระบบลำธารคดเคี้ยวและน้ำตก 2 ชั้น ตัวละครหญิงสาวกลางสะพานที่ตอบสนองต่อ 4 สภาพอากาศ แสงตามเวลาไทยจริง ระบบเสียงสังเคราะห์ Web Audio API และแชท Real-time ไปจนถึงวิธีลดความร้อนและกินแบตบนมือถือเก่า
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-val">128×44×128</div>
+          <div class="kpi-label">Voxel Grid (<code>720,896</code> ช่อง, ขนาด <code>V = 0.14</code>)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">4 Meshes</div>
+          <div class="kpi-label">รวมทั้งฉากเหลือ 4 Static Draw Calls ด้วย Per-Face Culling</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">13-Tap</div>
+          <div class="kpi-label">HD-2D Tilt-Shift Circular Bokeh DOF + Bloom</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">4 ฤดู × 3 เวลา</div>
+          <div class="kpi-label">สภาพอากาศ 4 แบบซิงก์กับเวลาไทยจริง (UTC+7)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">9 Events</div>
+          <div class="kpi-label">Supabase Realtime &amp; Local Broadcast Sync</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">Cool Mode</div>
+          <div class="kpi-label">Shader น้ำรอบเดียว + Auto-FPS สำหรับมือถือเก่า</div>
+        </div>
+      </div>
+
+      <figure class="figure-frame">
+        <img src="./assets/hero-sanctuary.jpg" alt="ภาพรวมฉาก Zen Sanctuary 3D Voxel Diorama" />
+        <figcaption class="figure-caption">
+          <span><strong>ภาพรวม Zen Sanctuary:</strong> หน้าผาน้ำตก ถ้ำคริสตัล ศาลาชงชา ซุ้มโทริอิ สะพานโค้งพร้อมตัวละครหญิงสาว กังหันน้ำ ลำธารตลิ่งลาด และลานกองไฟ</span>
+          <span class="badge green">ไฟล์หลัก: index.html (Vanilla Three.js ES Modules)</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- Section 1: World Atlas & 11 Components -->
+    <section class="doc-section" id="world-atlas">
+      <div class="section-head">
+        <span class="section-num">01 / World Atlas &amp; Elements</span>
+        <h2>แผนผังโลก 3 มิติ และ 11 องค์ประกอบทั้งหมดในฉาก</h2>
+        <p>ฉากทั้งหมดถูกปั้นลงบนฐานหินออบซิเดียนขนาด <code>17.92 × 17.92</code> หน่วย จัดวางจุดโฟกัสให้สมดุลทั้งฝั่งซ้าย (โซนสงบ: ศาลาและถ้ำคริสตัล) ตรงกลาง (น้ำตก สะพาน และตัวละคร) และฝั่งขวา (โซนเคลื่อนไหว: กังหันน้ำและลานกองไฟ)</p>
+      </div>
+
+      <div class="diagram-box">
+        <div class="diagram-title">
+          <span>แผนผังพิกัดด้านบน (Top-Down Grid Map: X = 0..127, Z = 0..127)</span>
+          <span class="badge">กล้องมองเฉียงจากทิศตะวันออกเฉียงใต้ (+X, +Z)</span>
+        </div>
+        <svg viewBox="0 0 880 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="แผนผัง Top-Down ของโลก Zen Sanctuary">
+          <rect x="0" y="0" width="880" height="430" rx="14" fill="var(--bg-alt)" />
+          <!-- Left Bank & Right Bank -->
+          <rect x="30" y="24" width="520" height="382" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+          <!-- Cliff Zone -->
+          <rect x="42" y="34" width="496" height="106" rx="10" fill="rgba(115, 130, 145, 0.16)" stroke="#7b8a99" stroke-dasharray="5 4" />
+          <text x="56" y="54" fill="var(--text)" font-size="12" font-weight="700">แนวหน้าผาสูง (z: 3..43, y: 10..42)</text>
+
+          <!-- Upper Plunge Pool + Winding Stream -->
+          <path d="M 190 132 L 390 132 L 390 185 C 390 210 342 215 342 245 C 342 290 356 325 338 395 L 242 395 C 258 325 244 290 244 245 C 244 215 190 210 190 185 Z" fill="rgba(46, 111, 149, 0.28)" stroke="var(--stream)" stroke-width="2" />
+          <!-- Sloped Terraced Banks -->
+          <path d="M 190 205 C 190 220 244 225 244 250 L 244 395 L 190 395 Z" fill="rgba(61, 122, 90, 0.16)" stroke="var(--accent)" stroke-dasharray="4 3" />
+          <path d="M 390 205 C 390 220 342 225 342 250 L 342 395 L 390 395 Z" fill="rgba(61, 122, 90, 0.16)" stroke="var(--accent)" stroke-dasharray="4 3" />
+          <text x="290" y="164" text-anchor="middle" fill="var(--stream)" font-size="11.5" font-weight="700">แอ่งน้ำตก 2 ชั้น (x: 36..91)</text>
+          <text x="292" y="346" text-anchor="middle" fill="var(--stream)" font-size="11.5" font-weight="700">ลำธารคดเคี้ยว</text>
+          <text x="292" y="362" text-anchor="middle" fill="var(--text-muted)" font-size="10">(กว้าง 26 voxel)</text>
+
+          <!-- Waterfall Gorge -->
+          <rect x="242" y="42" width="96" height="88" rx="8" fill="rgba(68, 173, 219, 0.28)" stroke="var(--stream)" />
+          <text x="290" y="88" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">น้ำตก 2 ชั้น</text>
+          <text x="290" y="104" text-anchor="middle" fill="var(--text-muted)" font-size="10">x: 52..75</text>
+
+          <!-- Crystal Cave -->
+          <rect x="118" y="96" width="84" height="40" rx="8" fill="rgba(76, 247, 239, 0.22)" stroke="#23a8a2" />
+          <text x="160" y="114" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">ถ้ำคริสตัล</text>
+          <text x="160" y="129" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">x: 24..43, z: 32..44</text>
+
+          <!-- Torii Gate -->
+          <rect x="96" y="218" width="44" height="48" rx="6" fill="rgba(200, 109, 81, 0.24)" stroke="var(--terra)" />
+          <text x="118" y="240" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">โทริอิ</text>
+          <text x="118" y="254" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">z: 67..83</text>
+
+          <!-- Tea House -->
+          <rect x="64" y="294" width="92" height="72" rx="8" fill="rgba(217, 146, 65, 0.24)" stroke="#c78332" />
+          <text x="110" y="326" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">ศาลาชงชา</text>
+          <text x="110" y="342" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">x: 7..28, z: 95..116</text>
+
+          <!-- Bridge + Girl -->
+          <rect x="218" y="232" width="144" height="26" rx="6" fill="rgba(166, 116, 83, 0.35)" stroke="#8c5a3c" stroke-width="1.5" />
+          <circle cx="290" cy="245" r="9" fill="var(--terra)" />
+          <text x="290" y="249" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">ญ</text>
+          <text x="290" y="226" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">สะพานโค้ง (x: 46..82) + หญิงสาว</text>
+
+          <!-- Dock + Boat -->
+          <rect x="206" y="322" width="38" height="24" rx="4" fill="rgba(166, 116, 83, 0.35)" stroke="#8c5a3c" />
+          <ellipse cx="264" cy="334" rx="14" ry="7" fill="#9c6a49" />
+          <text x="225" y="360" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">ท่า &amp; เรือ</text>
+
+          <!-- Waterwheel -->
+          <rect x="386" y="168" width="32" height="36" rx="6" fill="rgba(140, 94, 66, 0.28)" stroke="#7d5138" />
+          <text x="454" y="190" fill="var(--text)" font-size="11" font-weight="700">กังหันน้ำ (x=89.5)</text>
+
+          <!-- Campfire -->
+          <circle cx="468" cy="332" r="34" fill="rgba(255, 119, 40, 0.2)" stroke="#e66b27" />
+          <text x="468" y="330" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">กองไฟปิกนิก</text>
+          <text x="468" y="346" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">x: 100..118</text>
+
+          <!-- Right Legend Column -->
+          <g transform="translate(576, 36)">
+            <text x="0" y="16" fill="var(--text)" font-size="14" font-weight="700">จุดเด่นการจัดองค์ประกอบ</text>
+            <rect x="0" y="32" width="14" height="14" rx="3" fill="rgba(46, 111, 149, 0.35)" stroke="var(--stream)" />
+            <text x="22" y="44" fill="var(--text-muted)" font-size="12.5">ร่องลำธารคดเคี้ยว (กว้าง ~26 voxel)</text>
+
+            <rect x="0" y="58" width="14" height="14" rx="3" fill="rgba(61, 122, 90, 0.25)" stroke="var(--accent)" />
+            <text x="22" y="70" fill="var(--text-muted)" font-size="12.5">ตลิ่งลาด 3 ระดับ (y: 10 → 9 → 8)</text>
+
+            <circle cx="7" cy="91" r="7" fill="var(--terra)" />
+            <text x="22" y="96" fill="var(--text-muted)" font-size="12.5">หญิงสาวกลางสะพาน (Sub-Voxel 0.5×)</text>
+
+            <rect x="0" y="114" width="270" height="132" rx="10" fill="var(--surface)" stroke="var(--border)" />
+            <text x="14" y="138" fill="var(--text)" font-size="12.5" font-weight="700">4 มุมกล้องที่ล็อกมุมหมุน ±20°:</text>
+            <text x="14" y="160" fill="var(--text-muted)" font-size="12">• มุมรวม (Overview) — เห็นทั้ง 11 โซน</text>
+            <text x="14" y="182" fill="var(--text-muted)" font-size="12">• น้ำตก (Waterfall) — ซูมหน้าผา &amp; ถ้ำ</text>
+            <text x="14" y="204" fill="var(--text-muted)" font-size="12">• ศาลา &amp; โทริอิ — โฟกัสแสง Shoji อุ่น</text>
+            <text x="14" y="226" fill="var(--text-muted)" font-size="12">• กังหัน &amp; กองไฟ — ฝั่งขวาและลำธาร</text>
+
+            <rect x="0" y="262" width="270" height="104" rx="10" fill="var(--surface)" stroke="var(--border)" />
+            <text x="14" y="286" fill="var(--text)" font-size="12.5" font-weight="700">แหล่งกำเนิดแสงทั้งหมด (9 ดวง):</text>
+            <text x="14" y="308" fill="var(--text-muted)" font-size="12">• 3 Global: Hemi + Key Shadow + Rim</text>
+            <text x="14" y="330" fill="var(--text-muted)" font-size="12">• 4 Landmark: ศาลา, กองไฟ, ถ้ำ, โทริอิ</text>
+            <text x="14" y="352" fill="var(--text-muted)" font-size="12">• 4 Accent: โคมไฟหิน 3 + แสงสะพาน 1</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="catalog-grid">
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">1. หน้าผาและน้ำตก 2 ชั้น</span>
+            <span class="badge blue">GLSL + Particles</span>
+          </div>
+          <p>แกะร่องหน้าผา (<code>x: 52..75</code>) ให้น้ำไหลผ่านชั้นบนลงแอ่งพักแล้วทิ้งตัวลงแอ่งล่าง ใช้ Texture น้ำตก 2 ชั้นซ้อนกันพร้อมละอองสเปรย์ <code>48</code> จุดและ Sprites หมอก</p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">2. ถ้ำคริสตัล &amp; เห็ดเรืองแสง</span>
+            <span class="badge blue">CAT_EMISSIVE</span>
+          </div>
+          <p>เจาะโพรงถ้ำฝั่งซ้ายของน้ำตก (<code>x: 24..43</code>) ประดับผลึกคริสตัลสีฟ้าอมเขียวและเห็ดเรืองแสง ส่องสว่างด้วย <code>crystalLight</code> ที่กระเพื่อมนุ่มๆ</p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">3. ศาลาชงชาญี่ปุ่น</span>
+            <span class="badge terra">CAT_SHOJI</span>
+          </div>
+          <p>ศาลาไม้หลังคากระเบื้องสีเข้มประดับยอดทอง ผนังหน้าต่างกระดาษสา <code>shojiMat</code> เรืองแสงสีส้มอุ่นที่หรี่-สว่างอัตโนมัติตามเวลาไทยจริง</p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">4. ซุ้มประตูโทริอิ &amp; ทางเดินหิน</span>
+            <span class="badge terra">Landmark</span>
+          </div>
+          <p>ตั้งอยู่ริมทางเดินหินฝั่งซ้าย (<code>z: 67..83</code>) ใช้สีแดงชาดตัดกับยอดคานดำและแสงสะท้อนอุ่นจาก <code>toriiLight</code></p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">5. ลำธารคดเคี้ยว &amp; ตลิ่งลาด 3 ระดับ</span>
+            <span class="badge green">Stream Redesign</span>
+          </div>
+          <p>ปรับจากบ่อน้ำกว้างเดิมให้เหลือลำธารกว้าง <code>~26</code> ช่องไหลคดเคี้ยว และปั้นตลิ่ง 2 ฝั่งให้ลาดลง (<code>y: 10 → 9 → 8</code>) พร้อมมอสและกรวดริมน้ำ</p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">6. สะพานไม้โค้ง &amp; หญิงสาว Voxel</span>
+            <span class="badge terra">Interactive Hero</span>
+          </div>
+          <p>สะพานโค้งข้ามลำธาร (<code>x: 46..82</code>) มีหญิงสาวขนาดละเอียด <code>SV = 0.07</code> ยืนชมน้ำตกพร้อม Reaction 4 ฤดูและโบกมือเมื่อถูกแตะ</p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">7. ท่าน้ำไม้ &amp; เรือพายโคมไฟ</span>
+            <span class="badge">Animated Prop</span>
+          </div>
+          <p>ท่าเทียบเรือบนตลิ่งลาดฝั่งซ้าย (<code>x: 44..52</code>) คู่กับเรือไม้ (<code>boatGroup</code>) ที่โคลงเคลงเบาๆ ตามจังหวะคลื่นน้ำพร้อมโคมหัวเรือ</p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">8. กังหันน้ำริมตลิ่งขวา</span>
+            <span class="badge blue">Physics Sync</span>
+          </div>
+          <p>กังหันไม้หมุนช้าๆ แบบ Zen (<code>dt × 0.42</code>) สร้างระลอกคลื่นวงกลมทุก <code>0.65</code> วินาทีและโฟมน้ำกระเซ็นรอบใบพัด</p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">9. ลานกองไฟปิกนิก</span>
+            <span class="badge terra">22 Embers</span>
+          </div>
+          <p>วงหินล้อมกองไฟ (<code>x: 100..118</code>) พร้อมม้านั่งท่อนซุง 3 ด้าน ใช้ <code>InstancedMesh</code> จำลองลูกไฟ <code>22</code> ดวงลอยวนและ <code>campfireLight</code> กระพริบ</p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">10. โคมไฟหิน Toro &amp; พืชพรรณ</span>
+            <span class="badge green">CAT_FOLIAGE</span>
+          </div>
+          <p>โคมหิน 3 จุด, ต้นไม้เรือนยอดออร์แกนิก, เถาวัลย์ห้อย, กอไผ่, ใบบัว/ดอกบัว 6 กอ และเลเยอร์เสริมตามฤดู (หิมะเกาะ/ดอกไม้/ตุ่มซากุระ)</p>
+        </article>
+
+        <article class="catalog-item">
+          <div class="catalog-top">
+            <span class="catalog-title">11. ระบบสิ่งมีชีวิตในธรรมชาติ</span>
+            <span class="badge green">4 Species</span>
+          </div>
+          <p>แมลงปอ <code>5</code> ตัว, หิ่งห้อย <code>28</code> ตัว, กบกระโดดข้ามใบบัว <code>4</code> ตัว และปลาคาร์ป <code>8</code> ตัวที่ว่ายตามร่องลำธารและถูกดึงดูดด้วยแรงแตะผิวน้ำ</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 2: Voxel Engine -->
+    <section class="doc-section" id="voxel-engine">
+      <div class="section-head">
+        <span class="section-num">02 / Voxel Engine &amp; Mesher</span>
+        <h2>เทคนิค Voxel Engine: Per-Face Culling &amp; 4-Corner Baked AO</h2>
+        <p>การสร้างโลก <code>128×44×128</code> ด้วย <code>BoxGeometry</code> แยกชิ้นจะสร้างรูปสามเหลี่ยมหลักล้านและ Draw Calls หลายแสนครั้งจนเบราว์เซอร์ค้าง จึงเลือกสร้าง Custom Voxel Mesher เองทั้งหมด</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>ทำไมต้อง TypedArray + Per-Face Culling?</h3>
+          <ul class="clean-list">
+            <li><strong>1D Flat Array Storage:</strong> เก็บข้อมูลสี ชนิดวัสดุ และ Flag (<code>FLAG_GRASS</code>, <code>FLAG_NOSNOW</code>) ใน <code>Uint32Array</code> / <code>Uint8Array</code> ขนาดคงที่ ทำให้เช็กบล็อกข้างเคียงได้ในระดับ O(1)</li>
+            <li><strong>Per-Face Culling:</strong> ในแต่ละบล็อกจะเช็กเพื่อนบ้านทั้ง 6 ด้าน ถ้าด้านนั้นติดกับบล็อกทึบเหมือนกันจะ <strong>ไม่สร้างสามเหลี่ยมด้านนั้นทิ้งเลย</strong> ลดโพลิกอนลงได้มากกว่า 75%</li>
+            <li><strong>4 Material Chunk Buffers:</strong> รวม Vertex/Index ของทั้งโลกลงใน Mesh ใหญ่เพียง 4 ชิ้นตามกลุ่มวัสดุ (<code>CAT_MATTE</code>, <code>CAT_FOLIAGE</code>, <code>CAT_EMISSIVE</code>, <code>CAT_SHOJI</code>) ลด Draw Calls เหลือหลักสิบ</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>4-Corner Baked Vertex Ambient Occlusion</h3>
+          <ul class="clean-list">
+            <li><strong>มิติความลึกโดยไม่กิน GPU:</strong> แทนที่จะรัน Screen-Space AO (SSAO) ที่กินการ์ดจอมือถือ เราคำนวณเงามุมซอกหลืบ <strong>ครั้งเดียวตอนสร้าง Mesh</strong></li>
+            <li><strong>เช็กเพื่อนบ้าน 3 จุดต่อมุม:</strong> แต่ละมุมของหน้าสี่เหลี่ยม (4 มุม) จะตรวจบล็อกข้าง 2 ด้าน (<code>s1, s2</code>) และมุมทแยง (<code>c</code>) เพื่อคำนวณระดับความมืด <code>ao ∈ {0..3}</code> แล้วคูณลงใน Vertex Color</li>
+            <li><strong>Diagonal Flip Check:</strong> สลับทิศทางเส้นทแยงมุมของ Quad เมื่อ <code>ao[0] + ao[2] &gt; ao[1] + ao[3]</code> เพื่อไม่ให้เกิดรอยหยักของแสงตามรอยต่อสามเหลี่ยม</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="diagram-box">
+        <div class="diagram-title">
+          <span>แผนภาพเทคนิค: Per-Face Culling และกฎ 4-Corner Baked Vertex AO</span>
+          <span class="badge green">0 Runtime Shader Cost</span>
+        </div>
+        <svg viewBox="0 0 880 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="แผนภาพ Per-Face Culling และ Baked Vertex AO">
+          <rect width="880" height="240" rx="12" fill="var(--bg-alt)" />
+          <!-- Left: Naive vs Culled -->
+          <g transform="translate(24, 22)">
+            <rect width="400" height="196" rx="10" fill="var(--surface)" stroke="var(--border)" />
+            <text x="18" y="28" fill="var(--text)" font-size="13.5" font-weight="700">1. Per-Face Culling (ตัดหน้าที่มองไม่เห็นทิ้ง)</text>
+            <!-- Block A + B Naive -->
+            <rect x="28" y="58" width="56" height="56" fill="rgba(200,109,81,0.22)" stroke="var(--terra)" stroke-width="2" />
+            <rect x="84" y="58" width="56" height="56" fill="rgba(200,109,81,0.22)" stroke="var(--terra)" stroke-width="2" />
+            <line x1="84" y1="54" x2="84" y2="120" stroke="#d93829" stroke-width="3" stroke-dasharray="4 3" />
+            <text x="84" y="138" text-anchor="middle" fill="var(--terra)" font-size="11.5" font-weight="600">แบบเดิม: สร้างครบ 12 หน้า (2 หน้าซ้อนกัน)</text>
+
+            <!-- Arrow -->
+            <path d="M 168 86 L 208 86" stroke="var(--accent)" stroke-width="2.5" />
+            <polygon points="208,81 218,86 208,91" fill="var(--accent)" />
+
+            <!-- Culled -->
+            <path d="M 244 58 L 356 58 L 356 114 L 244 114 Z" fill="rgba(61,122,90,0.2)" stroke="var(--accent)" stroke-width="2.5" />
+            <line x1="300" y1="62" x2="300" y2="110" stroke="var(--border)" stroke-dasharray="3 3" />
+            <text x="300" y="138" text-anchor="middle" fill="var(--accent)" font-size="11.5" font-weight="600">Culled: เหลือเฉพาะเปลือกนอก</text>
+            <text x="200" y="172" text-anchor="middle" fill="var(--text-muted)" font-size="12">รวมเป็น BufferGeometry 4 กลุ่ม (Matte / Foliage / Emissive / Shoji)</text>
+          </g>
+
+          <!-- Right: 4-Corner AO -->
+          <g transform="translate(446, 22)">
+            <rect width="410" height="196" rx="10" fill="var(--surface)" stroke="var(--border)" />
+            <text x="18" y="28" fill="var(--text)" font-size="13.5" font-weight="700">2. 4-Corner Baked Vertex AO (เงาซอกหลืบ)</text>
+            <!-- Grid of 3 neighbor blocks -->
+            <rect x="44" y="54" width="44" height="44" fill="var(--bg-alt)" stroke="var(--border)" />
+            <text x="66" y="80" text-anchor="middle" fill="var(--text-muted)" font-size="11">corner</text>
+            <rect x="88" y="54" width="44" height="44" fill="rgba(61,122,90,0.28)" stroke="var(--accent)" />
+            <text x="110" y="80" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600">side1</text>
+            <rect x="44" y="98" width="44" height="44" fill="rgba(61,122,90,0.28)" stroke="var(--accent)" />
+            <text x="66" y="124" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600">side2</text>
+            <!-- Target face -->
+            <defs>
+              <linearGradient id="aoGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1f2a24" stop-opacity="0.6" />
+                <stop offset="100%" stop-color="#3d7a5a" stop-opacity="0.15" />
+              </linearGradient>
+            </defs>
+            <rect x="88" y="98" width="60" height="60" fill="url(#aoGrad)" stroke="var(--text)" stroke-width="1.8" />
+            <circle cx="88" cy="98" r="5" fill="var(--terra)" />
+
+            <text x="176" y="76" fill="var(--text)" font-size="12" font-weight="700">สูตรค่าเงาต่อมุม (Vertex):</text>
+            <text x="176" y="98" fill="var(--text-muted)" font-size="12">• ถ้า side1 &amp;&amp; side2 ทึบ → มืดสุด (AO = 3)</text>
+            <text x="176" y="120" fill="var(--text-muted)" font-size="12">• นอกนั้นนับ (side1 + side2 + corner)</text>
+            <text x="176" y="142" fill="var(--text-muted)" font-size="12">• คูณความสว่าง [1.0, 0.84, 0.68, 0.52]</text>
+            <text x="176" y="168" fill="var(--accent)" font-size="12" font-weight="600">ผลลัพธ์: ขอบหิน ขั้นบันได และใต้ชายคาดูมีมิติทันที</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Section 3: Water, Camera, Weather & Thai Time -->
+    <section class="doc-section" id="water-time">
+      <div class="section-head">
+        <span class="section-num">03 / Water, HD-2D Camera &amp; Thailand Time</span>
+        <h2>ระบบน้ำหลายชั้น กล้อง Tilt-Shift และแสงตามเวลาไทยจริง</h2>
+        <p>ผิวน้ำเป็นหัวใจของบรรยากาศ Zen เราจึงออกแบบแยกเป็นชั้นพื้นน้ำ (Caustics) ชั้นผิวน้ำ (Normal + Reflection + Shoreline Foam) และหน้าตัดกระจกด้านหน้า พร้อมซิงก์อุณหภูมิแสงตามเวลาจริงของประเทศไทย</p>
+      </div>
+
+      <figure class="figure-frame">
+        <img src="./assets/water-lighting-tech.jpg" alt="แผนภาพตัดขวางระบบน้ำ 3 มิติ และบรรยากาศแสง 3 ช่วงเวลาไทย" />
+        <figcaption class="figure-caption">
+          <span><strong>โครงสร้างน้ำและเวลา:</strong> (1) แสงหักเหใต้น้ำ Caustics Web + (2) ผิวน้ำคลื่นสะท้อนและโฟมขอบตลิ่ง เทียบกับบรรยากาศ เช้า / เย็น Golden Hour / กลางคืน</span>
+          <span class="badge blue">Custom GLSL Shaders + Asia/Bangkok UTC+7</span>
+        </figcaption>
+      </figure>
+
+      <div class="grid-3" style="margin-top:18px">
+        <div class="card">
+          <h3>💧 ผิวน้ำ &amp; Caustics 3 ชั้น</h3>
+          <ul class="clean-list">
+            <li><strong>1. Underwater Caustics:</strong> Shader ลายตาข่ายแสง 2 ชั้น (<code>causticPattern</code>) เคลื่อนที่สวนทางกันบนพื้นลำธาร</li>
+            <li><strong>2. Surface Reflection &amp; Foam:</strong> Texture Normal Map แบบ <code>256×256</code> ไร้รอยต่อบิดแสงสะท้อน พร้อมคำนวณโฟมสีขาวอัตโนมัติที่ขอบตลิ่งคดเคี้ยว เสาตอม่อสะพาน ฐานน้ำตก และกังหันน้ำ</li>
+            <li><strong>3. Front Cutaway Slice:</strong> กระจกน้ำตัดขวางตรงปากลำธารด้านหน้า (<code>z = 124</code>) ปรับความกว้างอัตโนมัติตาม <code>getStreamBounds(124)</code></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>📷 กล้อง HD-2D Tilt-Shift</h3>
+          <ul class="clean-list">
+            <li><strong>Orthographic + ±20° Lock:</strong> กล้องแบบ Isometric ไม่บิด Perspective และล็อกมุมหมุนไม่เกิน ±20° (<code>PI / 9</code>) รวมถึงล็อก Zoom เพื่อให้ภาพดูเหมือนโมเดลจิ๋วระดับพรีเมียมเสมอ</li>
+            <li><strong>13-Tap Circular Bokeh DOF:</strong> Shader เบลอขอบบน-ล่างแบบวงกลม 2 วงแหวน (6 จุดวงใน + 6 จุดวงนอก + จุดกลาง) คล้ายเกมแนว HD-2D</li>
+            <li><strong>UnrealBloomPass:</strong> เสริมแสงเรืองนวลเฉพาะจุดที่สว่างเกิน Threshold (<code>0.94</code>) เช่น ตะเกียง โคมลอย และคริสตัล</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>🕒 4 ฤดู × เวลาไทยจริง</h3>
+          <p>คำนวณเวลาประเทศไทยด้วย <code>Intl.DateTimeFormat</code> (<code>timeZone: 'Asia/Bangkok'</code>) ทุกวินาที แล้วผสมสีหมอก ท้องฟ้า ดวงอาทิตย์ และไฟศาลา (<code>shojiMat</code>) อย่างนุ่มนวล:</p>
+          <div class="time-pill-row">
+            <span class="time-chip"><b>06:00–16:59</b> เช้า (ฟ้าใส ไฟโคมหรี่)</span>
+            <span class="time-chip"><b>17:00–18:59</b> เย็น Golden Hour</span>
+            <span class="time-chip"><b>19:00–05:59</b> กลางคืน (โคมไฟสว่าง)</span>
+          </div>
+          <p style="margin-top:10px;font-size:13.5px">รองรับ 4 ฤดู: <strong>ฝนตก</strong> (210 หยด) · <strong>หิมะ</strong> (170 เกล็ด + หิมะเกาะ) · <strong>ดอกไม้บาน</strong> (80 ละออง + บัวบาน) · <strong>ดอกไม้ผลิ</strong> (115 กลีบซากุระ)</p>
+        </div>
+      </div>
+
+      <div class="diagram-box">
+        <div class="diagram-title">
+          <span>แผนภาพกล้อง Orthographic (±20° Lock) และ 13-Tap Circular Bokeh Kernel</span>
+          <span class="badge terra">TiltShiftDofShader · uBlur = 0.0052</span>
+        </div>
+        <svg viewBox="0 0 880 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="แผนภาพมุมกล้องล็อก ±20 องศา และ 13-Tap Circular Bokeh">
+          <rect width="880" height="230" rx="12" fill="var(--bg-alt)" />
+          <!-- Left: Orthographic Camera Frustum & +-20 deg lock -->
+          <g transform="translate(22, 20)">
+            <rect width="410" height="190" rx="10" fill="var(--surface)" stroke="var(--border)" />
+            <text x="18" y="28" fill="var(--text)" font-size="13.5" font-weight="700">1. Orthographic Diagonal Lock (±20° / PI÷9)</text>
+            <!-- Diorama box -->
+            <polygon points="86,120 146,92 206,120 146,148" fill="rgba(61,122,90,0.22)" stroke="var(--accent)" stroke-width="1.8" />
+            <text x="146" y="166" text-anchor="middle" fill="var(--text-muted)" font-size="11">17.92 × 17.92 Diorama</text>
+            <!-- Camera arc -->
+            <path d="M 278 60 A 135 135 0 0 1 322 146" fill="none" stroke="var(--terra)" stroke-width="2" stroke-dasharray="4 3" />
+            <line x1="146" y1="120" x2="298" y2="96" stroke="var(--stream)" stroke-width="2" />
+            <circle cx="304" cy="95" r="9" fill="var(--stream)" />
+            <text x="320" y="99" fill="var(--text)" font-size="11.5" font-weight="700">Cam (27, 17.5, 27)</text>
+            <text x="242" y="54" fill="var(--terra)" font-size="11" font-weight="600">-20° Min</text>
+            <text x="278" y="162" fill="var(--terra)" font-size="11" font-weight="600">+20° Max (ห้ามหลุดกรอบ)</text>
+          </g>
+
+          <!-- Right: 13-Tap 2-Ring Circular Bokeh Kernel -->
+          <g transform="translate(450, 20)">
+            <rect width="408" height="190" rx="10" fill="var(--surface)" stroke="var(--border)" />
+            <text x="18" y="28" fill="var(--text)" font-size="13.5" font-weight="700">2. 13-Tap Circular Bokeh (2 วงแหวน + ศูนย์กลาง)</text>
+            <!-- Center & 2 rings -->
+            <g transform="translate(106, 108)">
+              <circle cx="0" cy="0" r="28" fill="none" stroke="var(--stream)" stroke-dasharray="3 3" />
+              <circle cx="0" cy="0" r="54" fill="none" stroke="var(--terra)" stroke-dasharray="3 3" />
+              <!-- Center tap (0.16) -->
+              <circle cx="0" cy="0" r="6" fill="var(--accent)" />
+              <!-- Inner 6 taps (0.08 each) -->
+              <circle cx="28" cy="0" r="4.5" fill="var(--stream)" />
+              <circle cx="14" cy="24.2" r="4.5" fill="var(--stream)" />
+              <circle cx="-14" cy="24.2" r="4.5" fill="var(--stream)" />
+              <circle cx="-28" cy="0" r="4.5" fill="var(--stream)" />
+              <circle cx="-14" cy="-24.2" r="4.5" fill="var(--stream)" />
+              <circle cx="14" cy="-24.2" r="4.5" fill="var(--stream)" />
+              <!-- Outer 6 taps (0.06 each) -->
+              <circle cx="46.8" cy="27" r="4" fill="var(--terra)" />
+              <circle cx="0" cy="54" r="4" fill="var(--terra)" />
+              <circle cx="-46.8" cy="27" r="4" fill="var(--terra)" />
+              <circle cx="-46.8" cy="-27" r="4" fill="var(--terra)" />
+              <circle cx="0" cy="-54" r="4" fill="var(--terra)" />
+              <circle cx="46.8" cy="-27" r="4" fill="var(--terra)" />
+            </g>
+            <text x="192" y="72" fill="var(--text)" font-size="11.5" font-weight="700">น้ำหนักรวม = 1.00 พอดี:</text>
+            <text x="192" y="94" fill="var(--accent)" font-size="11.5">• จุดกลาง (Center): 1 × 0.16</text>
+            <text x="192" y="116" fill="var(--stream)" font-size="11.5">• วงแหวนใน (r = 0.52): 6 × 0.08</text>
+            <text x="192" y="138" fill="var(--terra)" font-size="11.5">• วงแหวนนอก (r = 1.00): 6 × 0.06</text>
+            <text x="192" y="164" fill="var(--text-muted)" font-size="11">คมชัดตรงกลางฉาก เบลอขอบบน-ล่างแบบโมเดลจิ๋ว</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Section 4: Character & Wildlife -->
+    <section class="doc-section" id="character-wildlife">
+      <div class="section-head">
+        <span class="section-num">04 / Bridge Character &amp; Wildlife</span>
+        <h2>ตัวละคร Sub-Voxel หญิงสาวกลางสะพาน &amp; สิ่งมีชีวิต 4 ชนิด</h2>
+        <p>สร้างหญิงสาวด้วยสเกลละเอียดกว่าฉากครึ่งหนึ่ง (<code>SV = V × 0.5 = 0.07</code>) เพื่อให้เส้นสายของเดรสยาว ทรงผม และท่าทางดูน่ารักละมุน พร้อมข้อต่อแบบ Hierarchical Pivot</p>
+      </div>
+
+      <figure class="figure-frame">
+        <img src="./assets/girl-weather-reactions.jpg" alt="ดีไซน์และ Reaction ของตัวละคร Voxel หญิงสาวทั้ง 4 สภาพอากาศ" />
+        <figcaption class="figure-caption">
+          <span><strong>Reaction 4 ฤดู:</strong> ฝนตก (กางร่มพาสเทล) · หิมะตก (หิมะเกาะบนร่ม + ผ้าพันคอแดง + ไอหายใจ) · ดอกไม้บาน (หมวกสานพิงราวสะพาน) · ดอกไม้ผลิ (กิ๊บซากุระยื่นมือรับกลีบดอกไม้)</span>
+          <span class="badge terra">แตะที่ตัวละคร → หันมาโบกมือพร้อมหัวใจ</span>
+        </figcaption>
+      </figure>
+
+      <div class="grid-2" style="margin-top:18px">
+        <div class="card">
+          <h3>เทคนิคข้อต่อตัวละคร &amp; Counter-Rotation ของร่ม</h3>
+          <ul class="clean-list">
+            <li><strong>Hierarchical Rig:</strong> แยก <code>bodyPivot</code> → <code>skirtHemPivot</code> (ชายกระโปรงพริ้ว) → <code>headGroup</code> → <code>hairBackPivot</code> (ผมยาวปลิวตามลม) และแขนซ้าย/ขวา (<code>armLPivot</code>, <code>armRPivot</code>)</li>
+            <li><strong>แก้แกนหมุนร่ม (Counter-Rotation):</strong> เพราะร่มติดอยู่ที่ปลายแขนขวา เมื่อยกแขนไปข้างหน้า (<code>rotation.x ≈ -1.15</code>) แกนร่มจะเอียงลงตามแขน จึงใช้ <code>umbrellaGroup.rotation.x = -armRPivot.rotation.x - 0.14</code> เพื่อให้คันร่มตั้งตรงเหนือศีรษะและเอียงไปข้างหน้าเล็กน้อย ไม่บังทรงผมและโบว์หลัง</li>
+            <li><strong>Tap to Wave (<code>girl_wave</code>):</strong> เมื่อคลิก/แตะตัวน้อง น้องจะหันตัวกลับมาทางกล้อง (<code>rotation.y → 2.25</code> rad) โบกแขนซ้ายปล่อยหัวใจสีชมพูลอยขึ้น แล้วค่อยหันกลับไปชมน้ำตก</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>ระบบสิ่งมีชีวิต 4 ชนิด (Fade Lifecycle)</h3>
+          <p style="margin-bottom:10px">สัตว์ทุกชนิดมีวงจร <code>Entering (2.5s) → Active (18s) → Exiting (3s)</code> เพื่อไม่ให้ล้นฉากและเปิด-ปิดซิงก์ร่วมกันทั้งห้องได้:</p>
+          <ul class="clean-list">
+            <li><strong>แมลงปอ (5 ตัว):</strong> บินโฉบเป็นรูปเลข 8 (Lissajous) เหนือลำธาร พร้อมปีกโปร่งใสกระพือเร็ว</li>
+            <li><strong>หิ่งห้อย (28 ตัว):</strong> ลอยกะพริบแสงสีเขียวอมเหลืองรอบศาลา โทริอิ สะพาน และกองไฟ</li>
+            <li><strong>กบ (4 ตัว):</strong> กระโดดเป็นวิถีพาราโบลาข้ามใบบัวและโขดหินในร่องลำธารใหม่</li>
+            <li><strong>ปลาคาร์ป (8 ตัว):</strong> ว่ายโค้งตามร่องน้ำผ่าน <code>getStreamWorldBounds(z)</code> และจะว่ายรวมตัวมาจุดที่คนเล่นแตะผิวน้ำ (<code>fishAttract</code> นาน <code>3.8</code> วินาที)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Procedural Audio & Real-Time Multiplayer -->
+    <section class="doc-section" id="audio-multiplayer">
+      <div class="section-head">
+        <span class="section-num">05 / Procedural Audio &amp; Real-Time Multiplayer</span>
+        <h2>ระบบเสียงสังเคราะห์ Web Audio API และห้องพักใจ Real-Time</h2>
+        <p>รวมเครื่องเล่นเพลง YouTube เสียงน้ำตกสังเคราะห์ และห้องแชทไว้ในจุดเดียว (Unified Room) ทำให้ทุกคนในลิงก์เดียวกันเห็นบรรยากาศ เล่นเพลงเดียวกัน และโต้ตอบกันในโลก 3 มิติได้ทันที</p>
+      </div>
+
+      <figure class="figure-frame">
+        <img src="./assets/realtime-multiplayer.jpg" alt="ฟีเจอร์โต้ตอบ Real-Time: Spirit Wisps, Lens Flare, โคมลอย และแรงกระเพื่อมน้ำดึงดูดปลา" />
+        <figcaption class="figure-caption">
+          <span><strong>Multiplayer Visual Feedback:</strong> ดวงไฟ Spirit Wisps ประจำตัวคนออนไลน์ ยิง Anamorphic Lens Flare เมื่อพิมพ์แชท ปล่อยโคมลอย 3D และแตะน้ำดึงดูดปลาคาร์ป</span>
+          <span class="badge blue">Supabase Broadcast + Presence + Fallback Local Tab</span>
+        </figcaption>
+      </figure>
+
+      <div class="diagram-box">
+        <div class="diagram-title">
+          <span>สถาปัตยกรรมการซิงก์ Real-Time &amp; โครงสร้างเสียงสังเคราะห์</span>
+          <span class="badge">Zero Audio File Assets</span>
+        </div>
+        <svg viewBox="0 0 880 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="แผนผังระบบเสียงและ Real-Time Multiplayer">
+          <rect width="880" height="250" rx="12" fill="var(--bg-alt)" />
+          <!-- Left: Web Audio Synth -->
+          <g transform="translate(22, 20)">
+            <rect width="402" height="210" rx="10" fill="var(--surface)" stroke="var(--border)" />
+            <text x="18" y="28" fill="var(--text)" font-size="13.5" font-weight="700">1. ZenWaterAudio (สังเคราะห์เสียงสดด้วย Web Audio API)</text>
+
+            <rect x="18" y="46" width="160" height="40" rx="6" fill="var(--stream-soft)" stroke="var(--stream)" />
+            <text x="98" y="64" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="600">Brown Noise (3s Loop)</text>
+            <text x="98" y="79" text-anchor="middle" fill="var(--text-muted)" font-size="10">Lowpass 220Hz + LFO 0.12Hz</text>
+
+            <rect x="18" y="98" width="160" height="40" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" />
+            <text x="98" y="116" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="600">Pink Noise (Cascade)</text>
+            <text x="98" y="131" text-anchor="middle" fill="var(--text-muted)" font-size="10">Bandpass 950Hz (Q=0.7)</text>
+
+            <rect x="18" y="150" width="160" height="40" rx="6" fill="var(--terra-soft)" stroke="var(--terra)" />
+            <text x="98" y="168" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="600">Rain High-Freq Layer</text>
+            <text x="98" y="183" text-anchor="middle" fill="var(--text-muted)" font-size="10">Band 2200–6500Hz (ซิงก์ฤดู)</text>
+
+            <path d="M 184 66 L 236 118 M 184 118 L 236 118 M 184 170 L 236 118" stroke="var(--text-soft)" stroke-width="1.8" />
+            <rect x="238" y="88" width="144" height="60" rx="8" fill="var(--bg-alt)" stroke="var(--accent)" stroke-width="1.8" />
+            <text x="310" y="114" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">Master Gain</text>
+            <text x="310" y="132" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">Fade In/Out นุ่มนวล</text>
+          </g>
+
+          <!-- Right: Supabase + Raycaster -->
+          <g transform="translate(446, 20)">
+            <rect width="412" height="210" rx="10" fill="var(--surface)" stroke="var(--border)" />
+            <text x="18" y="28" fill="var(--text)" font-size="13.5" font-weight="700">2. Unified Room Sync (Supabase Realtime / Local Tab)</text>
+
+            <rect x="18" y="48" width="176" height="66" rx="8" fill="var(--bg-alt)" stroke="var(--border)" />
+            <text x="106" y="68" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">Presence &amp; Late-Joiner</text>
+            <text x="106" y="86" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">• นับคนออนไลน์ &amp; สร้าง Spirit Wisps</text>
+            <text x="106" y="102" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">• มาทีหลังรับเพลง/ฤดูล่าสุดทันที</text>
+
+            <rect x="212" y="48" width="182" height="66" rx="8" fill="var(--bg-alt)" stroke="var(--border)" />
+            <text x="303" y="68" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">Whisper Chat (ไม่รกจอ)</text>
+            <text x="303" y="86" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">• สูงสุด 5 ข้อความ / จางใน 18 วิ</text>
+            <text x="303" y="102" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">• วางลิงก์ YT/ส่งข้อความ → ยิง Flare</text>
+
+            <rect x="18" y="128" width="376" height="64" rx="8" fill="var(--stream-soft)" stroke="var(--stream)" />
+            <text x="32" y="148" fill="var(--text)" font-size="11.5" font-weight="700">Raycaster 3D Touch (แยกการแตะ &lt; 6px ออกจากการหมุนกล้อง):</text>
+            <text x="32" y="166" fill="var(--text-muted)" font-size="11">• แตะผิวน้ำ → ระลอกคลื่น + เรียกปลา (ripple_tap) · แตะตัวน้อง → โบกมือ (girl_wave)</text>
+            <text x="32" y="182" fill="var(--text-muted)" font-size="11">• แตะศาลา/โทริอิ/ฉาก → ปล่อยโคมลอย Voxel สูงสุด 18 ดวง (sky_lantern)</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="callout blue">
+        <strong>Anamorphic Lens Flare &amp; กรอบแชท 4 ฤดู (Whisper Chat UX):</strong>
+        <p>เพื่อไม่ให้ข้อความบังฉาก 3D จึงใช้คอนเซปต์ "Whisper Chat" (แสดงไม่เกิน 5 ข้อความ, จางหายอัตโนมัติใน <code>18s</code>, พักหน้าต่างเป็นโปร่งใสใน <code>9s</code> และมีกรอบอนิเมชันตาม 4 ฤดู เช่น หยดน้ำไหล หิมะเกาะ ดอกไม้ผลิ) พร้อมสร้าง Texture แสงดาว + เส้นแสงแนวนอนด้วย Canvas บน Spirit Wisp เพื่อให้เวลาคนส่งแชทเกิดแสง Lens Flare ชัดเจน</p>
+      </div>
+    </section>
+
+    <!-- Section 6: Mobile Cool Mode & Battery Optimization -->
+    <section class="doc-section" id="mobile-cool">
+      <div class="section-head">
+        <span class="section-num">06 / Performance &amp; Battery Case Study</span>
+        <h2>กรณีศึกษา: แก้ปัญหามือถือเก่าร้อนและ FPS ตก (Mobile Cool Mode)</h2>
+        <p>ระหว่างทดสอบบนมือถือรุ่นเก่าพบปัญหาเครื่องร้อนและเฟรมเรตตก เนื่องจากหน้าจอมือถือมี <code>devicePixelRatio</code> สูงและการรัน <code>Reflector</code> + <code>EffectComposer</code> ทำให้ GPU เรนเดอร์ฉากซ้ำหลายรอบ จึงวางกลยุทธ์ลดภาระ GPU แบบอัตโนมัติ</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>องค์ประกอบการเรนเดอร์</th>
+              <th>Desktop (Full HD-2D)</th>
+              <th>Mobile Cool Mode (ค่าเริ่มต้นบนมือถือ)</th>
+              <th>Auto-FPS Tier 1 &amp; 2 (เมื่อ FPS &lt; 34)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Pixel Ratio &amp; Antialias</strong></td>
+              <td>สูงสุด <code>2.0</code> · Antialias เปิด · <code>high-performance</code></td>
+              <td>ล็อกไม่เกิน <code>1.15</code> · Antialias ปิด · <code>low-power</code></td>
+              <td>Tier 1: ลด <code>pixelRatio</code> เหลือ <code>1.0</code> ทันที</td>
+            </tr>
+            <tr>
+              <td><strong>ผิวน้ำ (Water Pass)</strong></td>
+              <td><code>Reflector</code> สะท้อนภาพจริง <code>1024×1024</code> (เรนเดอร์ 2 รอบ)</td>
+              <td><code>mobileWaterMat</code> (Shader รอบเดียว + Fresnel ท้องฟ้า + โฟมตลิ่ง)</td>
+              <td>ยังคงใช้ <code>mobileWaterMat</code> รอบเดียวประหยัด GPU</td>
+            </tr>
+            <tr>
+              <td><strong>Post-Processing</strong></td>
+              <td><code>EffectComposer</code> (Bloom + 13-Tap DOF + Output)</td>
+              <td>ปิด <code>EffectComposer</code> เรนเดอร์ตรง (<code>renderer.render</code>)</td>
+              <td>Tier 1: บังคับปิด <code>useComposer</code> บนคอมสเปกต่ำด้วย</td>
+            </tr>
+            <tr>
+              <td><strong>Shadow Map</strong></td>
+              <td><code>PCFSoftShadowMap</code> · ขนาด <code>2048×2048</code></td>
+              <td><code>PCFShadowMap</code> · ขนาด <code>512×512</code></td>
+              <td>Tier 2: ปิด <code>castShadow</code> และ <code>shadowMap</code> ชั่วคราว</td>
+            </tr>
+            <tr>
+              <td><strong>การออกแบบฉากช่วยเสริม</strong></td>
+              <td>ลำธารคดเคี้ยว + ตลิ่งลาด</td>
+              <td>ลดพื้นที่ Fragment Shader น้ำลงกว่าครึ่ง</td>
+              <td>แสดงสถานะ <code>(Cool)</code> ข้าง FPS เพื่อตรวจสอบได้</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>Zen Sanctuary — Documentation &amp; Technical Showcase</strong>
+        <p>สร้างด้วย Three.js r170, Custom GLSL Shaders, Web Audio API และ Supabase Realtime (Single-File Architecture)</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <a class="btn-theme" href="#top">กลับขึ้นด้านบน ↑</a>
+        <a class="btn-live" href="./index.html">เปิดฉาก 3D Live →</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const rootEl = document.documentElement;
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const themeLabel = document.getElementById('theme-label');
+
+    function applyTheme(theme) {
+      rootEl.setAttribute('data-theme', theme);
+      if (theme === 'dark') {
+        themeIcon.textContent = '☀️';
+        themeLabel.textContent = 'โหมดกลางวัน';
+      } else {
+        themeIcon.textContent = '🌙';
+        themeLabel.textContent = 'โหมดกลางคืน';
+      }
+    }
+
+    const savedTheme = localStorage.getItem('zen_docs_theme');
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+      applyTheme(savedTheme);
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      const next = rootEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      localStorage.setItem('zen_docs_theme', next);
+    });
+
+    // Highlight active section pill while scrolling
+    const navPills = Array.from(document.querySelectorAll('.nav-pill'));
+    const sections = navPills
+      .map(pill => document.querySelector(pill.getAttribute('href')))
+      .filter(Boolean);
+
+    if ('IntersectionObserver' in window && sections.length) {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const id = `#${entry.target.id}`;
+            navPills.forEach(p => p.classList.toggle('active', p.getAttribute('href') === id));
+          }
+        });
+      }, { rootMargin: '-25% 0px -60% 0px', threshold: 0.01 });
+      sections.forEach(sec => observer.observe(sec));
+    }
+  </script>
+</body>
+</html>
