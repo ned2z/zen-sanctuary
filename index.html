@@ -2494,8 +2494,7 @@
 
     // Weather Accessory 1: Translucent Pastel Umbrella (Rain + Snow)
     const umbrellaGroup = new THREE.Group();
-    umbrellaGroup.position.set(0, -3.4 * SV, -0.35 * SV);
-    umbrellaGroup.rotation.x = -0.22; // Tilt gently forward so back/hair remain clear to camera
+    umbrellaGroup.position.set(0, -3.4 * SV, 0);
     const umbPole = new THREE.Mesh(new THREE.BoxGeometry(0.28 * SV, 8.2 * SV, 0.28 * SV), gMatShoe);
     umbPole.position.set(0, 3.9 * SV, 0);
     const umbCanopyMat = new THREE.MeshStandardMaterial({
@@ -2644,9 +2643,9 @@
       let targetArmLZ = -0.08;
 
       if (isRain || isSnow) {
-        // Right hand raises umbrella smoothly; sways gently in wind
-        targetArmRX = -1.55 + Math.sin(elapsed * 1.8) * 0.04;
-        targetArmRZ = -0.12 + Math.cos(elapsed * 1.3) * 0.03;
+        // Right hand holds umbrella forward; umbrellaGroup counter-rotates to stay upright overhead
+        targetArmRX = -1.15 + Math.sin(elapsed * 1.8) * 0.04;
+        targetArmRZ = -0.10 + Math.cos(elapsed * 1.3) * 0.03;
         targetArmLX = isSnow ? -0.55 : 0.08;
         targetArmLZ = isSnow ? 0.25 : -0.1;
       } else if (isBloom) {
@@ -2680,6 +2679,8 @@
       armRPivot.rotation.z = THREE.MathUtils.lerp(armRPivot.rotation.z, targetArmRZ, pRate);
       armLPivot.rotation.x = THREE.MathUtils.lerp(armLPivot.rotation.x, targetArmLX, pRate);
       armLPivot.rotation.z = THREE.MathUtils.lerp(armLPivot.rotation.z, targetArmLZ, pRate);
+      umbrellaGroup.rotation.x = -armRPivot.rotation.x - 0.14;
+      umbrellaGroup.rotation.z = -armRPivot.rotation.z;
 
       // Floating pastel hearts while waving
       waveHearts.forEach(hg => {
