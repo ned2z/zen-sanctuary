@@ -1208,7 +1208,26 @@
     }
 
     const isMobile = window.innerWidth <= 768;
-    const baseZoom = isMobile ? 1.05 : 1.38;
+    const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+    function getResponsiveZoom() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const isLandscape = w > h;
+      if (!isTouchDevice && w > 1024) {
+        return { base: 1.38, preset: 1.98 }; // Desktop
+      }
+      if (isLandscape && h <= 540) {
+        return { base: 1.54, preset: 2.16 }; // Mobile Landscape
+      }
+      if (w >= 740 && h >= 740 || (w >= 740 && isLandscape)) {
+        return { base: isLandscape ? 1.50 : 1.32, preset: isLandscape ? 2.10 : 1.88 }; // iPad / Tablet
+      }
+      return { base: 1.08, preset: 1.58 }; // Mobile Portrait
+    }
+
+    const initialZoom = getResponsiveZoom();
+    const baseZoom = initialZoom.base;
 
     const bounds = getCameraBounds();
     const camera = new THREE.OrthographicCamera(
@@ -1229,7 +1248,10 @@
     controls.dampingFactor = 0.055;
     controls.autoRotate = false;
     controls.enablePan = false;
-    controls.enableZoom = false; // Lock zoom for showcase framing
+    controls.enableZoom = true;
+    controls.minZoom = 1.02;
+    controls.maxZoom = 2.65;
+    controls.zoomSpeed = 0.85;
 
     // Lock rotation within +-20 deg (PI/9) from the diagonal on both axes, allowing slight upward tilt
     const baseAzimuth = Math.atan2(27, 27);
@@ -4331,17 +4353,18 @@
     });
 
     // Camera Presets
+    let activeCamPreset = 'overview';
     const CAMERA_PRESETS = {
-      overview: { target: [0, 2.0, 0], pos: [27, 17.5, 27], zoom: baseZoom },
-      waterfall: { target: [0, 2.75, -2.0], pos: [24, 17.5, 25], zoom: isMobile ? 1.55 : 1.95 },
-      teahouse: { target: [-4.5, 1.95, 3.2], pos: [22, 16.5, 29], zoom: isMobile ? 1.6 : 2.0 },
-      waterwheel: { target: [4.6, 1.7, 1.8], pos: [30, 16.5, 27], zoom: isMobile ? 1.6 : 2.0 }
+      overview: { target: [0, 2.0, 0], pos: [27, 17.5, 27], zoom: initialZoom.base },
+      waterfall: { target: [0, 2.75, -2.0], pos: [24, 17.5, 25], zoom: initialZoom.preset * 0.98 },
+      teahouse: { target: [-4.5, 1.95, 3.2], pos: [22, 16.5, 29], zoom: initialZoom.preset },
+      waterwheel: { target: [4.6, 1.7, 1.8], pos: [30, 16.5, 27], zoom: initialZoom.preset }
     };
     const camGlide = {
       active: false,
       target: new THREE.Vector3(0, 2.0, 0),
       pos: new THREE.Vector3(27, 17.5, 27),
-      zoom: baseZoom
+      zoom: initialZoom.base
     };
     controls.addEventListener('start', () => {
       camGlide.active = false;
@@ -4349,8 +4372,10 @@
 
     document.querySelectorAll('.pill-btn[data-cam]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const preset = CAMERA_PRESETS[btn.dataset.cam];
+        const key = btn.dataset.cam;
+        const preset = CAMERA_PRESETS[key];
         if (!preset) return;
+        activeCamPreset = key;
         camGlide.target.set(...preset.target);
         camGlide.pos.set(...preset.pos);
         camGlide.zoom = preset.zoom;
@@ -4365,6 +4390,15 @@
       camera.right = b.right;
       camera.top = b.top;
       camera.bottom = b.bottom;
+
+      const rz = getResponsiveZoom();
+      CAMERA_PRESETS.overview.zoom = rz.base;
+      CAMERA_PRESETS.waterfall.zoom = rz.preset * 0.98;
+      CAMERA_PRESETS.teahouse.zoom = rz.preset;
+      CAMERA_PRESETS.waterwheel.zoom = rz.preset;
+      const targetPresetZoom = CAMERA_PRESETS[activeCamPreset]?.zoom || rz.base;
+      camera.zoom = targetPresetZoom;
+      camGlide.zoom = targetPresetZoom;
       camera.updateProjectionMatrix();
 
       renderer.setSize(window.innerWidth, window.innerHeight);
