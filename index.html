@@ -1262,11 +1262,11 @@
       minPolar: Math.max(0.45, basePolar - Math.PI / 9),
       maxPolar: Math.min(Math.PI / 2.06, basePolar + Math.PI / 9)
     };
-    const CAM_OVERSHOOT = 0.16; // ~9 deg elastic stretch past +-20 deg edge
+    const CAM_OVERSHOOT = 0.26; // ~15 deg elastic stretch past +-20 deg edge
     controls.minAzimuthAngle = SOFT_CAM_BOUNDS.minAzimuth - CAM_OVERSHOOT;
     controls.maxAzimuthAngle = SOFT_CAM_BOUNDS.maxAzimuth + CAM_OVERSHOOT;
-    controls.minPolarAngle = Math.max(0.30, SOFT_CAM_BOUNDS.minPolar - CAM_OVERSHOOT * 0.7);
-    controls.maxPolarAngle = Math.min(Math.PI / 2.02, SOFT_CAM_BOUNDS.maxPolar + CAM_OVERSHOOT * 0.6);
+    controls.minPolarAngle = Math.max(0.24, SOFT_CAM_BOUNDS.minPolar - CAM_OVERSHOOT * 0.75);
+    controls.maxPolarAngle = Math.min(Math.PI / 2.02, SOFT_CAM_BOUNDS.maxPolar + CAM_OVERSHOOT * 0.65);
     controls.update();
 
     let isPointerDownOnCanvas = false;
@@ -4468,10 +4468,10 @@
         const clampedPhi = THREE.MathUtils.clamp(camSpherical.phi, SOFT_CAM_BOUNDS.minPolar, SOFT_CAM_BOUNDS.maxPolar);
         const overshooting = Math.abs(camSpherical.theta - clampedTheta) > 0.0005 || Math.abs(camSpherical.phi - clampedPhi) > 0.0005;
 
-        controls.rotateSpeed = (overshooting && isPointerDownOnCanvas) ? 0.32 : 1.0;
+        controls.rotateSpeed = (overshooting && isPointerDownOnCanvas) ? 0.36 : 1.0;
 
         if (overshooting) {
-          const pullRate = Math.min(1, dt * (isPointerDownOnCanvas ? 3.8 : 10.5));
+          const pullRate = Math.min(1, dt * (isPointerDownOnCanvas ? 2.4 : 9.5));
           camSpherical.theta = THREE.MathUtils.lerp(camSpherical.theta, clampedTheta, pullRate);
           camSpherical.phi = THREE.MathUtils.lerp(camSpherical.phi, clampedPhi, pullRate);
           camOffset.setFromSpherical(camSpherical);
