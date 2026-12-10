@@ -1178,22 +1178,18 @@
     // =========================================================================
     const container = document.getElementById('canvas-wrap');
     const bgBackdrop = document.getElementById('bg-backdrop');
-    const isMobile = window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    let useComposer = !isMobile;
-    let ecoLevel = 0;
-    let lowFpsStreak = 0;
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: !isMobile,
-      powerPreference: isMobile ? 'low-power' : 'high-performance',
+      antialias: true,
+      powerPreference: 'high-performance',
       alpha: true
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.15 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);
 
@@ -1211,6 +1207,7 @@
       };
     }
 
+    const isMobile = window.innerWidth <= 768;
     const baseZoom = isMobile ? 1.05 : 1.38;
 
     const bounds = getCameraBounds();
@@ -1326,7 +1323,7 @@
     const dirLight = new THREE.DirectionalLight(0xa3c0ff, 1.3);
     dirLight.position.set(18, 28, 14);
     dirLight.castShadow = true;
-    const shadowSize = isMobile ? 512 : 2048;
+    const shadowSize = isMobile ? 1024 : 2048;
     dirLight.shadow.mapSize.set(shadowSize, shadowSize);
     dirLight.shadow.camera.near = 2;
     dirLight.shadow.camera.far = 75;
@@ -2867,92 +2864,16 @@
       `
     };
 
-    let waterReflector;
-    if (isMobile) {
-      // Single-pass lightweight water shader on mobile (eliminates 2nd full-scene Reflector pass to prevent overheating)
-      const mobileWaterMat = new THREE.ShaderMaterial({
-        uniforms: {
-          tNormal: { value: waterNormalTex },
-          uTime: { value: 0 },
-          uWaterColor: { value: new THREE.Color(0x217fa8) },
-          uDeepColor: { value: new THREE.Color(0x0b2a3e) },
-          uFoamColor: { value: new THREE.Color(0xdcf5ff) },
-          uLightDir: { value: new THREE.Vector3(18, 28, 14).normalize() }
-        },
-        vertexShader: `
-          varying vec3 vWorldPos;
-          void main() {
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vWorldPos = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D tNormal;
-          uniform float uTime;
-          uniform vec3 uWaterColor;
-          uniform vec3 uDeepColor;
-          uniform vec3 uFoamColor;
-          uniform vec3 uLightDir;
-          varying vec3 vWorldPos;
-
-          void main() {
-            vec2 uvA = vWorldPos.xz * 0.22 + vec2(uTime * 0.035, uTime * 0.022);
-            vec2 uvB = vWorldPos.xz * 0.34 + vec2(-uTime * 0.026, uTime * 0.038);
-            vec3 nA = texture2D(tNormal, uvA).rgb * 2.0 - 1.0;
-            vec3 nB = texture2D(tNormal, uvB).rgb * 2.0 - 1.0;
-            vec3 N = normalize(vec3((nA.x + nB.x) * 0.5, 2.2, (nA.y + nB.y) * 0.5));
-
-            vec3 V = normalize(cameraPosition - vWorldPos);
-            float ndotv = max(dot(V, N), 0.0);
-            float fresnel = pow(1.0 - ndotv, 2.6);
-
-            vec3 H = normalize(normalize(uLightDir) + V);
-            float spec = pow(max(dot(N, H), 0.0), 72.0) * 0.55;
-
-            float gzPos = vWorldPos.z / 0.14 + 64.0;
-            float taper = smoothstep(60.0, 70.0, gzPos);
-            float streamCX = sin(max(gzPos - 70.0, 0.0) * 0.11) * 0.28 * taper;
-            float halfW = mix(3.92, 1.82, taper);
-            float dLeft = max(vWorldPos.x - (streamCX - halfW), 0.0);
-            float dRight = max((streamCX + halfW) - vWorldPos.x, 0.0);
-            float dBack = max(vWorldPos.z - (-2.80), 0.0);
-            float bankDist = min(min(dLeft, dRight), dBack);
-            float depthFactor = smoothstep(0.0, 1.45, bankDist);
-            vec3 bodyCol = mix(uWaterColor, uDeepColor, depthFactor * 0.72);
-
-            float shoreWave = sin(vWorldPos.z * 5.0 - uTime * 2.2) * 0.03;
-            float shoreFoam = smoothstep(0.2 + shoreWave, 0.02, bankDist) * 0.34;
-            float wfDist = length(vec2(vWorldPos.x * 0.65, (vWorldPos.z + 2.25) * 1.25));
-            float wfFoam = smoothstep(1.35, 0.18, wfDist) * (0.55 + 0.45 * sin(uTime * 5.2 - wfDist * 14.0));
-            float wheelDist = length(vec2((vWorldPos.x - 3.42) * 1.4, (vWorldPos.z + 0.98) * 1.1));
-            float wheelFoam = smoothstep(0.85, 0.12, wheelDist) * (0.35 + 0.35 * sin(uTime * 6.0 - wheelDist * 18.0));
-            float foam = clamp(shoreFoam + wfFoam + wheelFoam, 0.0, 1.0);
-
-            vec3 skyRefl = mix(uWaterColor * 1.2, vec3(0.72, 0.88, 1.0), 0.45);
-            vec3 waterCol = mix(bodyCol, skyRefl, clamp(0.18 + fresnel * 0.55, 0.18, 0.72));
-            waterCol += vec3(spec);
-            waterCol = mix(waterCol, uFoamColor, foam * 0.85);
-
-            float alpha = clamp(0.42 + depthFactor * 0.12 + fresnel * 0.32 + foam * 0.44, 0.38, 0.94);
-            gl_FragColor = vec4(waterCol, alpha);
-          }
-        `,
-        transparent: true,
-        depthWrite: false
-      });
-      waterReflector = new THREE.Mesh(new THREE.PlaneGeometry(poolW - 0.02, poolD - 0.02), mobileWaterMat);
-    } else {
-      waterReflector = new Reflector(new THREE.PlaneGeometry(poolW - 0.02, poolD - 0.02), {
-        clipBias: 0.003,
-        textureWidth: 1024,
-        textureHeight: 1024,
-        color: 0x9ec5db,
-        shader: waterReflectorShader
-      });
-      waterReflector.material.transparent = true;
-      waterReflector.material.depthWrite = false;
-    }
+    const reflSize = isMobile ? 512 : 1024;
+    const waterReflector = new Reflector(new THREE.PlaneGeometry(poolW - 0.02, poolD - 0.02), {
+      clipBias: 0.003,
+      textureWidth: reflSize,
+      textureHeight: reflSize,
+      color: 0x9ec5db,
+      shader: waterReflectorShader
+    });
+    waterReflector.material.transparent = true;
+    waterReflector.material.depthWrite = false;
     waterReflector.rotation.x = -Math.PI / 2;
     waterReflector.position.set(poolCX, waterY, poolCZ);
     diorama.add(waterReflector);
@@ -4446,13 +4367,10 @@
       camera.bottom = b.bottom;
       camera.updateProjectionMatrix();
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, (ecoLevel > 0) ? 1 : (isMobile ? 1.15 : 2)));
       renderer.setSize(window.innerWidth, window.innerHeight);
-      if (useComposer) {
-        composer.setSize(window.innerWidth, window.innerHeight);
-        bloomPass.setSize(window.innerWidth, window.innerHeight);
-        dofPass.uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
-      }
+      composer.setSize(window.innerWidth, window.innerHeight);
+      bloomPass.setSize(window.innerWidth, window.innerHeight);
+      dofPass.uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
     });
 
     const statTrisEl = document.getElementById('stat-tris');
@@ -4782,36 +4700,16 @@
         }
       });
 
-      if (useComposer) {
-        composer.render();
-      } else {
-        renderer.render(scene, camera);
-      }
+      composer.render();
 
       fpsAccum += dt;
       fpsFrames++;
       hudTimer += dt;
       if (hudTimer >= 0.35) {
         const fps = Math.round(fpsFrames / Math.max(0.001, fpsAccum));
-        if (fps < 34) {
-          lowFpsStreak++;
-        } else {
-          lowFpsStreak = Math.max(0, lowFpsStreak - 1);
-        }
-        if (lowFpsStreak >= 3 && ecoLevel < 1) {
-          ecoLevel = 1;
-          useComposer = false;
-          renderer.setPixelRatio(1);
-          renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-        if (lowFpsStreak >= 6 && ecoLevel < 2) {
-          ecoLevel = 2;
-          dirLight.castShadow = false;
-          renderer.shadowMap.enabled = false;
-        }
         statTrisEl.textContent = renderer.info.render.triangles.toLocaleString();
         statCallsEl.textContent = renderer.info.render.calls.toLocaleString();
-        statFpsEl.textContent = (ecoLevel > 0 || isMobile) ? `${fps} (Cool)` : `${fps}`;
+        statFpsEl.textContent = fps;
         fpsAccum = 0;
         fpsFrames = 0;
         hudTimer = 0;
