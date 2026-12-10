@@ -1253,14 +1253,26 @@
     controls.maxZoom = 2.65;
     controls.zoomSpeed = 0.85;
 
-    // Lock rotation within +-20 deg (PI/9) from the diagonal on both axes, allowing slight upward tilt
+    // Lock resting rotation within +-20 deg (PI/9) from the diagonal, with elastic overshoot buffer
     const baseAzimuth = Math.atan2(27, 27);
     const basePolar = Math.atan2(Math.hypot(27, 27), 17.5 - 2.0);
-    controls.minAzimuthAngle = baseAzimuth - Math.PI / 9;
-    controls.maxAzimuthAngle = baseAzimuth + Math.PI / 9;
-    controls.minPolarAngle = Math.max(0.45, basePolar - Math.PI / 9);
-    controls.maxPolarAngle = Math.min(Math.PI / 2.06, basePolar + Math.PI / 9);
+    const SOFT_CAM_BOUNDS = {
+      minAzimuth: baseAzimuth - Math.PI / 9,
+      maxAzimuth: baseAzimuth + Math.PI / 9,
+      minPolar: Math.max(0.45, basePolar - Math.PI / 9),
+      maxPolar: Math.min(Math.PI / 2.06, basePolar + Math.PI / 9)
+    };
+    const CAM_OVERSHOOT = 0.16; // ~9 deg elastic stretch past +-20 deg edge
+    controls.minAzimuthAngle = SOFT_CAM_BOUNDS.minAzimuth - CAM_OVERSHOOT;
+    controls.maxAzimuthAngle = SOFT_CAM_BOUNDS.maxAzimuth + CAM_OVERSHOOT;
+    controls.minPolarAngle = Math.max(0.30, SOFT_CAM_BOUNDS.minPolar - CAM_OVERSHOOT * 0.7);
+    controls.maxPolarAngle = Math.min(Math.PI / 2.02, SOFT_CAM_BOUNDS.maxPolar + CAM_OVERSHOOT * 0.6);
     controls.update();
+
+    let isPointerDownOnCanvas = false;
+    renderer.domElement.addEventListener('pointerdown', () => { isPointerDownOnCanvas = true; });
+    window.addEventListener('pointerup', () => { isPointerDownOnCanvas = false; });
+    window.addEventListener('pointercancel', () => { isPointerDownOnCanvas = false; });
 
     const composer = new EffectComposer(renderer);
     const renderPass = new RenderPass(scene, camera);
@@ -4415,6 +4427,8 @@
     // 14. Animation Loop
     // =========================================================================
     const clock = new THREE.Clock();
+    const camOffset = new THREE.Vector3();
+    const camSpherical = new THREE.Spherical();
     let wfRippleTimer = 0;
     let wheelRippleTimer = 0;
     let rainRippleTimer = 0;
@@ -4445,6 +4459,28 @@
       }
 
       controls.update();
+
+      // Elastic rubber-band resistance while dragging past +-20 deg & smooth spring-back on release
+      if (!camGlide.active) {
+        camOffset.copy(camera.position).sub(controls.target);
+        camSpherical.setFromVector3(camOffset);
+        const clampedTheta = THREE.MathUtils.clamp(camSpherical.theta, SOFT_CAM_BOUNDS.minAzimuth, SOFT_CAM_BOUNDS.maxAzimuth);
+        const clampedPhi = THREE.MathUtils.clamp(camSpherical.phi, SOFT_CAM_BOUNDS.minPolar, SOFT_CAM_BOUNDS.maxPolar);
+        const overshooting = Math.abs(camSpherical.theta - clampedTheta) > 0.0005 || Math.abs(camSpherical.phi - clampedPhi) > 0.0005;
+
+        controls.rotateSpeed = (overshooting && isPointerDownOnCanvas) ? 0.32 : 1.0;
+
+        if (overshooting) {
+          const pullRate = Math.min(1, dt * (isPointerDownOnCanvas ? 3.8 : 10.5));
+          camSpherical.theta = THREE.MathUtils.lerp(camSpherical.theta, clampedTheta, pullRate);
+          camSpherical.phi = THREE.MathUtils.lerp(camSpherical.phi, clampedPhi, pullRate);
+          camOffset.setFromSpherical(camSpherical);
+          camera.position.copy(controls.target).add(camOffset);
+          camera.lookAt(controls.target);
+        }
+      } else {
+        controls.rotateSpeed = 1.0;
+      }
 
       // Spin waterwheel slowly & rock moored boat gently (serene Zen pace)
       wheelGroup.rotation.x -= dt * 0.42;
